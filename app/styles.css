@@ -381,7 +381,7 @@ button.brandname:hover .mark { transform: scale(1.06); }
 .ov-legend > div { display: flex; align-items: center; gap: 8px; }
 .ov-legend .sample { min-width: 168px; }
 @media (max-width: 600px) { .ov-legend > div { flex-direction: column; align-items: flex-start; gap: 2px; } }
-.ov-cat.opt { background: #e8f1ff; border-color: #a8c8f8; color: #1e3a6e; font-weight: 600; }
-.ov-cat.opt:hover { background: #dbe9ff; }
+.ov-cat.opt { background: #f3f8ff; border-color: #a8c8f8; color: #1e3a6e; font-weight: 600; }
+.ov-cat.opt:hover { background: #e8f1ff; }
 .ov-cat.opt .ov-dot { background: #3b82f6; }
 .ov-cat.opt .ov-n { color: #1d4ed8; }
