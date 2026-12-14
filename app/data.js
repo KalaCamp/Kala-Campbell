@@ -41,12 +41,14 @@ window.AI_MAP = {
     "voice:elevenlabs": ["$500M annual recurring revenue", "05/05/26", "https://techcrunch.com/2026/05/05/elevenlabs-lists-blackrock-jamie-foxx-and-eva-longoria-as-new-investors/"],
     "design:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
     "productivity:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
+    "devops:github": ["180M+ developers", "30/10/25", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
     "productivity:notion-ai": ["100M users", "03/09/24", "https://notion.com/blog/100-million-of-you"],
     "legal:harvey": ["$190M annual recurring revenue", "08/01/26", "https://www.artificiallawyer.com/2026/01/08/harvey-hits-190m-arr-building-memory-personalisation/"],
     "healthcare:abridge": ["In use at 300+ health systems", "18/08/26", "https://hlth.com/insights/news/abridge-expands-clinical-intelligence-ai-across-300-health-systems"]
   },
 
   // essential: true marks categories most products need covered before a safe public launch.
+  // essential: "ai" marks categories that become essential once the stack includes a model API or agent framework.
   categories: [
     { id: "assistants",  group: "design", name: "AI assistants & research", why: "General-purpose chat assistants for research, writing and planning." },
     { id: "design",      group: "design", name: "Design, prototyping & sites", why: "Turn ideas into screens, prototypes and marketing sites." },
@@ -63,16 +65,22 @@ window.AI_MAP = {
 
     { id: "auth",        group: "launch", name: "Auth & identity", essential: true, why: "Sign-in, SSO, MFA and user management. Never build passwords yourself." },
     { id: "payments",    group: "launch", name: "Payments, billing & tax", essential: true, why: "Take money, run subscriptions and usage billing, and handle sales tax." },
-    { id: "security",    group: "launch", name: "Security, secrets & AI guardrails", essential: true, why: "Scan code and dependencies, protect secrets, and defend against prompt injection." },
+    { id: "messaging",   group: "launch", name: "Transactional email & SMS", essential: true, why: "Sign-up confirmations, password resets, receipts and alerts. Almost every app sends these." },
+    { id: "security",    group: "launch", name: "Security & secrets", essential: true, why: "Scan code and dependencies, protect secrets, and block attacks and abuse." },
+    { id: "guardrails",  group: "launch", name: "AI guardrails", essential: "ai", why: "Defend against prompt injection, jailbreaks and data leaks in anything that calls an AI model." },
     { id: "compliance",  group: "launch", name: "Compliance, privacy & AI governance", essential: true, why: "SOC 2, HIPAA, GDPR, cookie consent and AI risk programs that customers and regulators expect." },
     { id: "testing",     group: "launch", name: "Testing, QA & code review", essential: true, why: "Catch bugs before users do: end-to-end tests, AI code review and visual checks." },
+    { id: "evals",       group: "launch", name: "AI evals & output quality", essential: "ai", why: "Measure whether your AI's answers are accurate, safe and on-brand before and after every change." },
+    { id: "devops",      group: "launch", name: "Source control & CI/CD", essential: true, why: "Every change is reviewed, tested and deployed the same way, with history you can roll back." },
     { id: "hosting",     group: "launch", name: "Hosting & deployment", essential: true, why: "Put the app on the internet with HTTPS, scaling and a CDN." },
+    { id: "storage",     group: "launch", name: "File storage & backups", essential: true, why: "Store user uploads, and keep database backups you have actually tested restoring." },
+    { id: "domains",     group: "launch", name: "Domains, DNS & email deliverability", essential: true, why: "Your domain and DNS, plus SPF, DKIM and DMARC records so your emails don't land in spam." },
 
-    { id: "observe",     group: "operate", name: "Monitoring, logs & LLM evals", essential: true, why: "Know when it breaks, and measure the quality, cost and safety of AI output." },
+    { id: "observe",     group: "operate", name: "Monitoring, logs & alerts", essential: true, why: "Know the moment something breaks: errors, uptime, logs, AI cost tracking and on-call alerts." },
     { id: "analytics",   group: "operate", name: "Product analytics & experiments", why: "See how people use the product and test changes safely with feature flags." },
     { id: "marketing",   group: "operate", name: "Marketing, SEO & content", why: "Write, publish and promote, including visibility in AI search." },
     { id: "sales",       group: "operate", name: "Sales & CRM", why: "Find, track and close customers." },
-    { id: "support",     group: "operate", name: "Customer support agents", why: "AI agents and help desks that answer customers 24/7." },
+    { id: "support",     group: "operate", name: "Customer support", essential: true, why: "Give users a way to reach you from day one: help desks and AI agents that answer 24/7." },
 
     { id: "image",       group: "create", name: "Image generation & editing", why: "Generate and edit images, logos, product shots and illustrations." },
     { id: "video",       group: "create", name: "Video generation & editing", why: "Text-to-video, AI avatars, clipping and editing." },
@@ -251,6 +259,78 @@ window.AI_MAP = {
       ["MotherDuck", "motherduck.com", "Serverless DuckDB analytics."],
       ["Snorkel AI", "snorkel.ai", "Programmatic data labeling and expert data."]
     ],
+    messaging: [
+      ["SendGrid", "sendgrid.com", "Twilio's email API for transactional and marketing email."],
+      ["Twilio", "twilio.com", "SMS, voice, WhatsApp and verification APIs."],
+      ["Amazon SES", "aws.amazon.com", "Low-cost, high-volume email sending on AWS.", "https://aws.amazon.com/ses/"],
+      ["Mailgun", "mailgun.com", "Email API with validation and deliverability tools."],
+      ["Resend", "resend.com", "Developer-first email API with React Email."],
+      ["Postmark", "postmarkapp.com", "Fast, reliable transactional email (ActiveCampaign)."],
+      ["Brevo", "brevo.com", "Email, SMS and WhatsApp for transactional and marketing."],
+      ["Customer.io", "customer.io", "Behavior-triggered email, push and SMS."],
+      ["Vonage", "vonage.com", "SMS, voice and verification APIs."],
+      ["Loops", "loops.so", "Email for SaaS: transactional, product and marketing."],
+      ["Knock", "knock.app", "Notification infrastructure across email, SMS, push and in-app."]
+    ],
+    guardrails: [
+            ["Palo Alto Prisma AIRS", "paloaltonetworks.com", "AI runtime security (incl. Protect AI).", "https://www.paloaltonetworks.com/prisma/prisma-ai-runtime-security"],
+      ["Amazon Bedrock Guardrails", "aws.amazon.com", "Content filters, PII redaction and grounding checks on Bedrock.", "https://aws.amazon.com/bedrock/guardrails/"],
+      ["Azure AI Content Safety", "azure.microsoft.com", "Prompt shields and harmful-content detection.", "https://azure.microsoft.com/products/ai-services/ai-content-safety"],
+      ["Meta Llama Guard", "llama.com", "Open safety classifier for prompts and responses.", "https://www.llama.com/llama-protections/"],
+      ["NVIDIA NeMo Guardrails", "nvidia.com", "Open-source toolkit for programmable LLM guardrails.", "https://github.com/NVIDIA/NeMo-Guardrails"],
+            ["Lakera", "lakera.ai", "Guardrails against prompt injection and data leaks (Check Point)."],
+      ["Guardrails AI", "guardrailsai.com", "Open-source validators for LLM inputs and outputs."],
+            ["HiddenLayer", "hiddenlayer.com", "Security for AI models and agents."],
+      ["Prompt Security", "prompt.security", "Protects AI apps and employee AI use from injection and leaks."]
+    ],
+    evals: [
+            ["LangSmith", "langchain.com", "Trace, evaluate and monitor LLM apps.", "https://www.langchain.com/langsmith"],
+            ["Weights & Biases", "wandb.ai", "ML experiment tracking and Weave for LLM apps."],
+            ["Arize", "arize.com", "AI observability and evaluation (and open-source Phoenix)."],
+            ["Langfuse", "langfuse.com", "Open-source LLM tracing, prompts and evals."],
+            ["Braintrust", "braintrust.dev", "Evals and observability for AI products."],
+            ["Promptfoo", "promptfoo.dev", "Red-team and test LLM apps for vulnerabilities."],
+      ["OpenAI Evals", "openai.com", "Framework and hosted evals for testing model outputs.", "https://platform.openai.com/docs/guides/evals"],
+      ["Ragas", "ragas.io", "Open-source evaluation for RAG and agent pipelines."],
+      ["DeepEval", "confident-ai.com", "Open-source LLM evaluation framework (Confident AI).", "https://deepeval.com"],
+            ["Galileo", "galileo.ai", "AI reliability: evals and guardrails."],
+      ["Patronus AI", "patronus.ai", "Automated evaluation and hallucination detection."]
+    ],
+    devops: [
+      ["GitHub", "github.com", "Source control, pull request reviews and collaboration."],
+      ["GitHub Actions", "github.com", "CI/CD built into GitHub repositories.", "https://github.com/features/actions"],
+      ["GitLab", "gitlab.com", "Source control with built-in CI/CD and security scanning."],
+      ["Bitbucket", "bitbucket.org", "Atlassian's Git hosting with Pipelines CI/CD."],
+      ["Jenkins", "jenkins.io", "Open-source automation server for CI/CD."],
+      ["CircleCI", "circleci.com", "Hosted CI/CD pipelines."],
+      ["Buildkite", "buildkite.com", "CI/CD on your own infrastructure at scale."],
+      ["Graphite", "graphite.dev", "Stacked pull requests and AI code review (Cursor)."]
+    ],
+    storage: [
+      ["Amazon S3", "aws.amazon.com", "The standard for object storage.", "https://aws.amazon.com/s3/"],
+      ["Google Cloud Storage", "cloud.google.com", "Object storage on Google Cloud.", "https://cloud.google.com/storage"],
+      ["Azure Blob Storage", "azure.microsoft.com", "Object storage on Azure.", "https://azure.microsoft.com/products/storage/blobs"],
+      ["Cloudflare R2", "cloudflare.com", "S3-compatible storage with no egress fees.", "https://www.cloudflare.com/developer-platform/products/r2/"],
+      ["Cloudinary", "cloudinary.com", "Image and video upload, transformation and delivery."],
+      ["Backblaze B2", "backblaze.com", "Low-cost cloud storage and backups."],
+      ["AWS Backup", "aws.amazon.com", "Centralized, scheduled backups across AWS services.", "https://aws.amazon.com/backup/"],
+      ["Supabase Storage", "supabase.com", "File storage that comes with Supabase.", "https://supabase.com/storage"],
+      ["Vercel Blob", "vercel.com", "File storage for apps hosted on Vercel.", "https://vercel.com/storage/blob"],
+      ["UploadThing", "uploadthing.com", "File uploads for TypeScript apps."],
+      ["Wasabi", "wasabi.com", "Flat-priced S3-compatible storage."]
+    ],
+    domains: [
+      ["GoDaddy", "godaddy.com", "The largest domain registrar."],
+      ["Cloudflare DNS & Registrar", "cloudflare.com", "Fast DNS and at-cost domain registration.", "https://www.cloudflare.com/application-services/products/registrar/"],
+      ["Namecheap", "namecheap.com", "Affordable domains and DNS."],
+      ["Amazon Route 53", "aws.amazon.com", "DNS and domain registration on AWS.", "https://aws.amazon.com/route53/"],
+      ["Google Workspace", "workspace.google.com", "Email on your own domain, plus Docs and Drive."],
+      ["Porkbun", "porkbun.com", "Low-cost registrar with free WHOIS privacy."],
+      ["MxToolbox", "mxtoolbox.com", "Check SPF, DKIM, DMARC and blocklists."],
+      ["Valimail", "valimail.com", "Automated DMARC enforcement."],
+      ["EasyDMARC", "easydmarc.com", "DMARC, SPF and DKIM setup and monitoring."],
+      ["dmarcian", "dmarcian.com", "DMARC monitoring and deployment."]
+    ],
     auth: [
       ["Firebase Auth", "firebase.google.com", "Google's app authentication.", "https://firebase.google.com/products/auth"],
       ["Microsoft Entra ID", "microsoft.com", "Microsoft's enterprise identity.", "https://www.microsoft.com/security/business/microsoft-entra"],
@@ -286,16 +366,12 @@ window.AI_MAP = {
       ["Wiz", "wiz.io", "Cloud security posture and AI security (Google)."],
       ["HashiCorp Vault", "hashicorp.com", "Enterprise secrets and encryption.", "https://www.hashicorp.com/products/vault"],
       ["Semgrep", "semgrep.dev", "Static analysis and supply chain security."],
-      ["Palo Alto Prisma AIRS", "paloaltonetworks.com", "AI runtime security (incl. Protect AI).", "https://www.paloaltonetworks.com/prisma/prisma-ai-runtime-security"],
       ["GitGuardian", "gitguardian.com", "Detect leaked secrets in code."],
       ["Socket", "socket.dev", "Blocks malicious open-source packages."],
       ["Doppler", "doppler.com", "Centralized secrets for apps and CI."],
       ["Infisical", "infisical.com", "Open-source secrets management."],
       ["Aikido", "aikido.dev", "All-in-one app security for small teams."],
-      ["Promptfoo", "promptfoo.dev", "Red-team and test LLM apps for vulnerabilities."],
-      ["Lakera", "lakera.ai", "Guardrails against prompt injection and data leaks (Check Point)."],
-      ["Arcjet", "arcjet.com", "Rate limiting, bot and abuse protection in code."],
-      ["HiddenLayer", "hiddenlayer.com", "Security for AI models and agents."]
+      ["Arcjet", "arcjet.com", "Rate limiting, bot and abuse protection in code."]
     ],
     compliance: [
       ["OneTrust", "onetrust.com", "Privacy, consent and AI governance."],
@@ -350,15 +426,9 @@ window.AI_MAP = {
       ["Sentry", "sentry.io", "Error tracking and performance, with AI debugging."],
       ["New Relic", "newrelic.com", "Observability platform with AI monitoring."],
       ["PagerDuty", "pagerduty.com", "Incident response and on-call."],
-      ["LangSmith", "langchain.com", "Trace, evaluate and monitor LLM apps.", "https://www.langchain.com/langsmith"],
-      ["Langfuse", "langfuse.com", "Open-source LLM tracing, prompts and evals."],
-      ["Weights & Biases", "wandb.ai", "ML experiment tracking and Weave for LLM apps."],
       ["Better Stack", "betterstack.com", "Uptime, logs and status pages."],
       ["Honeycomb", "honeycomb.io", "Observability for complex systems."],
-      ["Arize", "arize.com", "AI observability and evaluation (and open-source Phoenix)."],
-      ["Braintrust", "braintrust.dev", "Evals and observability for AI products."],
-      ["Helicone", "helicone.ai", "Open-source LLM gateway, cost and request logging."],
-      ["Galileo", "galileo.ai", "AI reliability: evals and guardrails."]
+      ["Helicone", "helicone.ai", "Open-source LLM gateway, cost and request logging."]
     ],
     analytics: [
       ["Google Analytics", "analytics.google.com", "Free website analytics."],

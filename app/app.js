@@ -81,8 +81,16 @@
   // ---- State ----
   const STORE = "ai-tool-map-stack-v1";
   let stack = new Set();
-  try { stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").filter((id) => toolById[id])); } catch (e) { /* storage unavailable */ }
+  // Tools that moved category keep their place in saved stacks.
+  const MOVED = { "security:lakera": "guardrails:lakera", "security:promptfoo": "evals:promptfoo", "security:hiddenlayer": "guardrails:hiddenlayer",
+    "security:palo-alto-prisma-airs": "guardrails:palo-alto-prisma-airs", "observe:langsmith": "evals:langsmith", "observe:langfuse": "evals:langfuse",
+    "observe:braintrust": "evals:braintrust", "observe:arize": "evals:arize", "observe:weights-biases": "evals:weights-biases", "observe:galileo": "evals:galileo" };
+  try { stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").map((id) => MOVED[id] || id).filter((id) => toolById[id])); } catch (e) { /* storage unavailable */ }
   let compare = [];
+  // AI guardrails and evals become essential once the stack calls a model (a model API or agent framework is picked).
+  const usesAI = () => tools.some((t) => (t.cat === "models" || t.cat === "agents") && stack.has(t.id));
+  const isEssential = (c) => c.essential === true || (c.essential === "ai" && usesAI());
+  const essentialList = () => D.categories.filter(isEssential);
   let activeGroup = "all";
   const saveStack = () => { try { localStorage.setItem(STORE, JSON.stringify([...stack])); } catch (e) { /* storage unavailable */ } };
 
@@ -183,7 +191,8 @@
         if (!list.length) continue;
         shown += list.length;
         const mine = all.filter((t) => stack.has(t.id));
-        const tag = c.essential ? `<span class="tag ${mine.length ? "ok" : ""}">${mine.length ? "✓ Covered" : "Launch essential"}</span>` : "";
+        const tag = isEssential(c) ? `<span class="tag ${mine.length ? "ok" : ""}">${mine.length ? "✓ Covered" : "Launch essential"}</span>`
+          : c.essential === "ai" ? `<span class="tag ai ${mine.length ? "ok" : ""}">${mine.length ? "✓ Covered" : "Essential if you use AI"}</span>` : "";
         const using = mine.length
           ? mine.map((t) => `<button class="mine" data-open="${esc(t.id)}">${logo(t)}${esc(t.name)}</button>`).join("")
           : `<span class="none">No solution selected</span>`;
@@ -227,7 +236,7 @@
         ? `<strong>Usage:</strong> ${esc(st.figure)} <span class="muted">· published ${esc(st.date || "date unknown")}${safeUrl(st.url) ? ` · <a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""} · checked ${esc(st.checked)}</span>`
         : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(st.checked)}</span>`; })()}
         <button class="refresh ${refreshing.has(t.id) ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure" aria-label="Refresh usage figure" ${refreshing.has(t.id) ? "disabled" : ""}>↻</button></p>
-      <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential ? " Most products need this covered before a public launch." : ""}</div>
+      <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential === true ? " Most products need this covered before a public launch." : c.essential === "ai" ? " Essential before launch if your product calls an AI model." : ""}</div>
       <div class="actions">
         <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(t.domain)} ↗</a>
         <button class="btn" data-act="stack" data-id="${esc(t.id)}">${stack.has(t.id) ? "Remove from my stack" : "+ Add to my stack"}</button>
@@ -252,17 +261,17 @@
   }
 
   function showStack() {
-    const essentials = D.categories.filter((c) => c.essential);
+    const essentials = essentialList();
     const covered = essentials.filter((c) => tools.some((t) => t.cat === c.id && stack.has(t.id)));
     const pct = Math.round((covered.length / essentials.length) * 100);
     const chip = (t) => `<span class="stack-tool">${logo(t)}${esc(t.name)}</span>`;
     const rows = D.categories.map((c) => {
       const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
-      if (!picked.length && !c.essential) return "";
+      if (!picked.length && !isEssential(c)) return "";
       return `<li><span class="cat-name">${esc(c.name)}</span><span class="tools">${picked.length ? picked.map(chip).join("") : `<span class="missing">Not chosen yet · <a href="#cat-${c.id}" data-act="goto">browse</a></span>`}</span></li>`;
     }).join("");
     open(`<h2>My stack</h2>
-      <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.</p>
+      <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.${usesAI() ? " Includes AI guardrails and evals, because your stack calls an AI model." : ""}</p>
       <div class="meter"><div style="width:${pct}%"></div></div>
       <ul class="stack-list">${rows}</ul>
       <div class="actions">
@@ -278,7 +287,7 @@
     for (const c of D.categories) {
       const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
       if (picked.length) lines.push(`${c.name}: ${picked.map((t) => `${t.name} (${t.url})`).join(", ")}`);
-      else if (c.essential) lines.push(`${c.name}: (not chosen yet)`);
+      else if (isEssential(c)) lines.push(`${c.name}: (not chosen yet)`);
     }
     return lines.join("\n");
   }
@@ -344,8 +353,8 @@
     { name: "Experience & design", cats: ["design", "builders", "assistants"] },
     { name: "Application & AI", cats: ["coding", "agents", "models"] },
     { name: "Data & integrations", cats: ["databases", "vectors", "dataplat", "integrators"] },
-    { name: "Trust & money", cats: ["auth", "payments", "security", "compliance"] },
-    { name: "Ship & run", cats: ["testing", "hosting", "observe", "analytics"] },
+    { name: "Trust & money", cats: ["auth", "payments", "security", "guardrails", "compliance"] },
+    { name: "Ship & run", cats: ["devops", "testing", "evals", "hosting", "storage", "domains", "messaging", "observe", "analytics"] },
     { name: "Grow & support", cats: ["marketing", "sales", "support"] },
     { name: "Content & team tools", cats: ["image", "video", "voice", "notetakers", "productivity", "bi", "hr"] },
     { name: "Industry solutions", cats: D.categories.filter((c) => c.group === "industry").map((c) => c.id) },
@@ -361,7 +370,7 @@
     const picked = (cid) => tools.filter((t) => t.cat === cid && stack.has(t.id));
     // Each layer shows categories with picks, plus essential ones still empty.
     const layers = LAYERS.map((l, i) => ({ ...l, color: LAYER_COLORS[i],
-      cats: l.cats.filter((cid) => picked(cid).length || catById[cid].essential) })).filter((l) => l.cats.length);
+      cats: l.cats.filter((cid) => picked(cid).length || isEssential(catById[cid])) })).filter((l) => l.cats.length);
     const rowsFor = (l) => Math.ceil(l.cats.length / 4);
     const H = PAD * 2 + 120 + layers.reduce((h, l) => h + rowsFor(l) * (BOX_H + GAP) + 22, 0) + 40;
     const SCALE = 2; // draw at 2x so the PNG and PDF stay sharp when zoomed or printed
@@ -370,7 +379,7 @@
     const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
     g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
     // Title block
-    const essentials = D.categories.filter((c) => c.essential);
+    const essentials = essentialList();
     const covered = essentials.filter((c) => picked(c.id).length).length;
     g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText("My AI product stack", PAD, PAD + 36);
     g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;

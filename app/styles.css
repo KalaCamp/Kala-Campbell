@@ -177,3 +177,5 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 
 .infographic { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; background: #fff; }
 .btn.soft:hover { background: #efe9ff; border-color: #c4b5fd; color: #3b2a7a; }
+.tag.ai { color: #7c3aed; }
+.tag.ai.ok { color: var(--ok); }
