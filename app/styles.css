@@ -140,7 +140,7 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .row-text strong { font-size: 14px; }
 .row-text span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .use { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; min-width: 64px; }
-.use:hover { background: #dbeeff; border-color: #8cc4f5; color: #0b3a66; }
+.use:hover { background: #efe9ff; border-color: #c4b5fd; color: #3b2a7a; }
 .use.on:hover { background: var(--ok); border-color: var(--ok); color: #fff; filter: brightness(1.08); }
 .use.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 .more { margin-top: 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px; }
