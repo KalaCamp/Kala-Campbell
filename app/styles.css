@@ -176,3 +176,4 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .cat > .why { margin-left: 24px; }
 
 .infographic { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; background: #fff; }
+.btn.soft:hover { background: #efe9ff; border-color: #c4b5fd; color: #3b2a7a; }

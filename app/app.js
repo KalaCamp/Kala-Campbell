@@ -266,8 +266,8 @@
       <div class="meter"><div style="width:${pct}%"></div></div>
       <ul class="stack-list">${rows}</ul>
       <div class="actions">
-        <button class="btn" data-act="copy">Copy as text</button>
-        ${stack.size ? `<button class="btn ghost" data-act="clearstack">Clear stack</button>` : ""}
+        <button class="btn soft" data-act="copy">Copy as text</button>
+        ${stack.size ? `<button class="btn ghost soft" data-act="clearstack">Clear stack</button>` : ""}
         <button class="btn primary" data-act="infographic">Infographic</button>
       </div>
       <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only.</p>`);
