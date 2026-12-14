@@ -5,11 +5,11 @@
   const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   let sb = null, user = null, channel = null;
 
-  const toRow = (m, uid) => ({ id: m.id, user_id: uid, name: m.name, tools: m.tools, is_default: !!m.isDefault,
+  const toRow = (m, uid) => ({ id: m.id, user_id: uid, name: m.name, tools: m.tools, is_default: !!m.isDefault, brief: m.brief || "",
     created_at: m.created, updated_at: m.updated, deleted_at: m.deleted ? m.updated : null });
-  const fromRow = (r) => ({ id: r.id, name: r.name, tools: r.tools || [], isDefault: r.is_default, created: r.created_at,
+  const fromRow = (r) => ({ id: r.id, name: r.name, tools: r.tools || [], isDefault: r.is_default, brief: r.brief || "", created: r.created_at,
     updated: r.updated_at, deleted: !!r.deleted_at });
-  const profFrom = (r) => r && ({ name: r.name, company: r.company, role: r.role, industry: r.industry, theme: r.theme, updated: r.updated_at });
+  const profFrom = (r) => r && ({ name: r.name, company: r.company, role: r.role, industry: r.industry, theme: r.theme, photo: r.photo || "", updated: r.updated_at });
 
   function loadLib() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
@@ -60,7 +60,13 @@
     },
     async pushProfile(p) {
       must(await sb.from("profiles").upsert({ id: user.id, name: p.name, company: p.company, role: p.role, industry: p.industry,
-        theme: p.theme, updated_at: p.updated || new Date().toISOString() }));
+        theme: p.theme, photo: p.photo || null, updated_at: p.updated || new Date().toISOString() }));
+    },
+    // The Claude stack advisor, run by the stack-advisor Edge Function (signed-in users only).
+    async askAdvisor(messages) {
+      const { data, error } = await sb.functions.invoke("stack-advisor", { body: { messages } });
+      if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch (e) { /* keep message */ } throw new Error(msg); }
+      return data.result;
     },
     async deleteAccount() { must(await sb.rpc("delete_my_account")); await sb.auth.signOut(); },
     subscribe(onChange) {

@@ -55,5 +55,15 @@ Without Supabase the app still works, saving to the browser only. To give users 
 
 Sign-in supports email + password, emailed magic links and password reset. Edits save locally first and upload within a second; other devices pick them up live (Supabase Realtime) and whenever the app regains focus. If two devices edit the same map, the most recent edit wins. When a device that already has a My Stack signs in to an account that has one too, its version is kept as "My Stack (from this device)" so nothing is lost. Signing out removes the device's copy.
 
+### Claude stack advisor
+
+Creating a stack asks for a name and a required description of the app being built. Claude then reviews the stack: what's missing for a safe AI-centric launch, what to add, remove or swap, and up to two hot new tools found with web search, each with an explanation and a source. Catalog tools can be added, removed or swapped in one click, and follow-up questions continue the chat. "Ask Claude" in the My stack window re-runs it for any stack.
+
+- In the Claude artifact preview it uses the viewer's own Claude (with web search).
+- On the hosted app it calls the `stack-advisor` Supabase Edge Function (`supabase/functions/stack-advisor`), which uses Claude Opus 5.5 with web search and is limited to signed-in users. Deploy it with `supabase functions deploy stack-advisor` and set the key with `supabase secrets set ANTHROPIC_API_KEY=...` (create the key in the Claude Console). Each review is billed to that API account.
+- Run the second migration (`supabase/migrations/20261214010000_photo_and_brief.sql`) too: it adds the profile photo and the stack description columns.
+
+Profile photos are cropped to a 192px square JPEG in the browser and stored with the profile (and synced when signed in).
+
 `app/vendor/supabase.js` is the official supabase-js v2.120.0 browser build (MIT), loaded only when Supabase is configured.
 

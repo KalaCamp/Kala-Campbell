@@ -281,6 +281,7 @@
       <div class="actions end">
         <button class="btn soft" data-act="copy">Copy as text</button>
         ${stack.size ? `<button class="btn ghost soft" data-act="clearstack">Clear stack</button>` : ""}
+        <button class="btn soft ask" data-act="ask-claude">✦ Ask Claude</button>
         <button class="btn primary" data-act="infographic">Infographic</button>
       </div>
       <p class="why" style="color:var(--muted);font-size:12px">Saved automatically to your <button class="linkish inline" data-act="dash-back">Stack Map archive</button>${cloud.user ? " and synced to your account" : cloud.configured ? ". <button class='linkish inline' data-act='dash-tab' data-id='account'>Sign in</button> to sync across devices" : " in this browser"}.</p>`);
@@ -323,7 +324,7 @@
   const nowISO = () => new Date().toISOString();
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
   const cleanTools = (list) => [...new Set((list || []).map((id) => MOVED[id] || id).filter((id) => toolById[id]))];
-  const BLANK_PROFILE = { name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
+  const BLANK_PROFILE = { photo: "", name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
 
   let profile = { ...BLANK_PROFILE, ...load(PROFILE_STORE, {}) };
   let maps = [], activeId = null, dirty = new Set();
@@ -386,9 +387,9 @@
     el.title = `${m.name}: ${r.covered} of ${r.total} AI launch essentials covered`;
     el.className = "score " + (r.pct >= 80 ? "good" : r.pct >= 40 ? "mid" : "low");
     $("#stackName").textContent = m.name;
-    const n = profile.name.trim();
-    $("#avatar").textContent = n ? initials(n) : (cloud.user && cloud.user.email ? cloud.user.email[0].toUpperCase() : "?");
-    $("#avatar").style.background = n ? `hsl(${hue(n)} 55% 45%)` : "";
+    const n = profile.name.trim(), av = $("#avatar");
+    av.textContent = validPhoto(profile.photo) ? "" : n ? initials(n) : (cloud.user && cloud.user.email ? cloud.user.email[0].toUpperCase() : "?");
+    av.setAttribute("style", avatarStyle(n));
     $("#dashBtn").dataset.sync = !cloud.configured || !cloud.user ? "local" : syncState;
     $("#dashBtn").title = !cloud.user ? "Dashboard · not signed in, saved in this browser" : `Dashboard · ${cloud.user.email} · ${syncLabel()}`;
   }
@@ -427,7 +428,7 @@
       r.tools = cleanTools(r.tools);
       const l = byId[r.id];
       if (!l) { maps.push(r); continue; }
-      if (r.updated > l.updated) { Object.assign(l, r); dirty.delete(l.id); }
+      if (r.updated > l.updated) { Object.assign(l, r, { chat: l.chat }); dirty.delete(l.id); }
       else if (l.updated > r.updated) dirty.add(l.id);
     }
     maps.filter((m) => !remoteIds.has(m.id)).forEach((m) => dirty.add(m.id));
@@ -486,6 +487,7 @@
     if (!dlg.open || !view) return;
     if (view === "stack") showStack();
     else if (view.startsWith("dash:")) showDashboard(view.slice(5), true);
+    else if (view.startsWith("advisor:")) showAdvisor(view.slice(8));
   }
 
   function mapCard(m) {
@@ -553,8 +555,9 @@
       const inds = D.categories.filter((c) => c.group === "industry");
       const signedIn = !!cloud.user;
       body = `<form class="profile" data-form="profile">
-        <div class="profile-head"><span class="avatar lg" style="${profile.name.trim() ? `background:hsl(${hue(profile.name.trim())} 55% 45%)` : ""}">${profile.name.trim() ? esc(initials(profile.name.trim())) : "?"}</span>
-          <div><strong>${esc(profile.name.trim() || "Your profile")}</strong><div class="muted">${esc([profile.role, profile.company].filter(Boolean).join(" · ") || "Add your details below")}</div></div></div>
+        <div class="profile-head"><span class="avatar lg" style="${avatarStyle(profile.name.trim())}">${validPhoto(profile.photo) ? "" : profile.name.trim() ? esc(initials(profile.name.trim())) : "?"}</span>
+          <div><strong>${esc(profile.name.trim() || "Your profile")}</strong><div class="muted">${esc([profile.role, profile.company].filter(Boolean).join(" · ") || "Add your details below")}</div>
+            <div class="photo-actions"><label class="btn soft sm file-btn">${validPhoto(profile.photo) ? "Change photo" : "Add photo"}<input id="photoInput" type="file" accept="image/*" hidden></label>${validPhoto(profile.photo) ? `<button type="button" class="btn ghost soft sm" data-act="photo-remove">Remove</button>` : ""}<span class="muted small" id="photoNote"></span></div></div></div>
         <label>Name<input name="name" value="${esc(profile.name)}" maxlength="80" autocomplete="name"></label>
         <label>Email<input name="email" type="email" value="${esc(signedIn ? cloud.user.email : profile.email)}" maxlength="120" autocomplete="email" ${signedIn ? `readonly title="Your sign-in email"` : ""}></label>
         <label>Company<input name="company" value="${esc(profile.company)}" maxlength="80" autocomplete="organization"></label>
@@ -590,10 +593,13 @@
   function showNewStack() {
     view = "new";
     open(`<h2>New stack</h2>
-      <p class="muted">Start an empty stack. It's saved to your archive automatically, and becomes the stack you mark tools into.</p>
-      <form class="save-bar" data-form="newstack"><label for="newName">Name</label>
-        <input id="newName" name="name" maxlength="80" required value="${esc(uniqueName("Stack " + (live().length + 1)))}">
-        <button class="btn primary sm">Create stack</button></form>`);
+      <p class="muted">Name your stack and describe the app you're building. Claude reviews it, flags what's missing, and recommends tools to add, remove or swap, including hot new releases. The stack saves to your archive automatically.</p>
+      <form class="newstack" data-form="newstack">
+        <label>Name<input id="newName" name="name" maxlength="80" required value="${esc(uniqueName("Stack " + (live().length + 1)))}"></label>
+        <label>Describe the app you want to build <span class="req">required</span><textarea name="brief" rows="4" minlength="20" maxlength="4000" required placeholder="e.g. A telehealth app where patients book video visits, an AI assistant summarizes symptoms for the doctor, and we bill insurance. US only, needs HIPAA."></textarea></label>
+        <p class="muted small">Your description is sent to Claude, which may search the web for current tools. Leave out anything confidential.</p>
+        <div class="actions end"><button class="btn primary">Create stack and ask Claude</button></div>
+      </form>`);
     const f = $("#newName"); f.focus(); f.select();
   }
 
@@ -685,7 +691,16 @@
       renamingId = null; renderHeader(); showDashboard("maps");
     } else if (kind === "newstack") {
       const m = newMap(uniqueName(data.name.trim() || "Untitled stack"));
-      openMap(m.id); dlg.close(); toast(`Created “${m.name}”. Mark tools with Use; it saves automatically.`);
+      m.brief = String(data.brief || "").trim().slice(0, 4000); touch(m);
+      openMap(m.id); toast(`Created “${m.name}”. It saves automatically.`);
+      showAdvisor(m.id); runAdvisor(m);
+    } else if (kind === "brief") {
+      const m = mapById(f.dataset.id); if (!m) return;
+      m.brief = String(data.brief || "").trim().slice(0, 4000); touch(m);
+      showAdvisor(m.id); runAdvisor(m);
+    } else if (kind === "advisor") {
+      const m = mapById(f.dataset.id), q = String(data.q || "").trim(); if (!m || !q || advising) return;
+      runAdvisor(m, q);
     } else if (kind === "auth" || kind === "newpass") {
       if (data.email) authEmail = String(data.email).trim();
       acctBusy = true; acctMsg = ""; showDashboard("account", true);
@@ -702,6 +717,10 @@
   });
   document.addEventListener("change", (e) => {
     if (e.target.id === "stackSwitch") { openMap(e.target.value); showStack(); return; }
+    if (e.target.id === "photoInput" && e.target.files[0]) {
+      setPhoto(e.target.files[0]).then(() => showDashboard("profile", true), (err) => { const n = $("#photoNote"); if (n) n.textContent = err.message; });
+      return;
+    }
     if (e.target.dataset.actChange !== "data-import" || !e.target.files[0]) return;
     e.target.files[0].text().then((txt) => {
       const d = JSON.parse(txt);
@@ -710,7 +729,7 @@
       const added = d.maps.filter((m) => m && Array.isArray(m.tools) && !m.deleted && !(m.id && known.has(m.id))).map((m) => {
         const t = nowISO();
         const isUuid = /^[0-9a-f-]{36}$/i.test(m.id || "");
-        const nm = { id: isUuid ? m.id : uuid(), name: uniqueName(String(m.name || "Imported map").slice(0, 80)), tools: cleanTools(m.tools), isDefault: false, created: m.created || t, updated: t, deleted: false };
+        const nm = { id: isUuid ? m.id : uuid(), name: uniqueName(String(m.name || "Imported map").slice(0, 80)), tools: cleanTools(m.tools), brief: String(m.brief || "").slice(0, 4000), isDefault: false, created: m.created || t, updated: t, deleted: false };
         if (m.isDefault || nm.name.startsWith("My Stack")) nm.name = uniqueName("My Stack (imported)");
         return nm;
       });
@@ -721,6 +740,159 @@
     }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't an AI Tool Map backup."; });
   });
 
+  // ---- Profile photo: cropped to a small square JPEG in the browser ----
+  const validPhoto = (p) => typeof p === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length < 200000;
+  function avatarStyle(name) {
+    if (validPhoto(profile.photo)) return `background-image:url('${profile.photo}');background-size:cover;background-position:center`;
+    return name ? `background:hsl(${hue(name)} 55% 45%)` : "";
+  }
+  function setPhoto(file) {
+    if (!file || !/^image\//.test(file.type)) return Promise.reject(new Error("Choose an image file."));
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const S = 192, cv = document.createElement("canvas"); cv.width = cv.height = S;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        cv.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, S, S);
+        URL.revokeObjectURL(url); res(cv.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That image couldn't be opened.")); };
+      img.src = url;
+    }).then((photo) => { profile = { ...profile, photo, updated: nowISO(), dirty: true }; keep(PROFILE_STORE, profile); renderHeader(); scheduleSync(); });
+  }
+
+  // ---- Claude stack advisor ----
+  // In the Claude preview it uses the viewer's own Claude (sample + web search); on the hosted app it calls
+  // the stack-advisor Supabase Edge Function, which needs sign-in.
+  let advising = false, advisorErr = "";
+  async function advisorBackend() {
+    const sample = await getSample();
+    if (sample) {
+      let web = false; try { web = !!(await sample.limits()).webSearch; } catch (e) { web = false; }
+      return { kind: "sample", web, ask: (msgs) => sample.json(msgs, { webSearch: web, cache: false, modelTier: "complex" }) };
+    }
+    if (cloud.configured && cloud.user) return { kind: "cloud", web: true, ask: (msgs) => cloud.askAdvisor(msgs) };
+    return null;
+  }
+  function catalogText() {
+    return D.categories.map((c) => `${c.name}${c.essential ? " [essential]" : ""}: ${tools.filter((t) => t.cat === c.id).map((t) => t.name).join(", ")}`).join("\n");
+  }
+  function stackSummary(m) {
+    const s = new Set(m.tools), r = readiness(s);
+    const lines = D.categories.map((c) => { const p = tools.filter((t) => t.cat === c.id && s.has(t.id)); return p.length ? `- ${c.name}: ${p.map((t) => t.name).join(", ")}` : ""; }).filter(Boolean);
+    const missing = essentialList(s).filter((c) => !tools.some((t) => t.cat === c.id && s.has(t.id))).map((c) => c.name);
+    return `Stack "${m.name}" (${r.pct}% AI launch ready):\n${lines.join("\n") || "- (no tools chosen yet)"}\nEssential categories with nothing chosen: ${missing.join(", ") || "none"}`;
+  }
+  const FORMAT = `Reply with JSON only, no prose around it: {"summary": "2-4 plain sentences answering the user, naming the most important gaps", "recommendations": [{"action": "add" | "remove" | "swap", "tool": "tool name, spelled exactly as in the catalog when it is in the catalog", "category": "catalog category name", "replaces": "for swap or when this tool replaces one in the stack: that tool's name, else null", "hot": true only for a tool released or sharply rising within the last 12 months that you found a source for, "why": "1-2 sentences explaining why this fits (or doesn't fit) THIS app", "url": "https source for hot or non-catalog tools, else null"}]}. At most 8 recommendations, most important first. Use an empty list when nothing should change.`;
+  function firstPrompt(m) {
+    return `You are a senior product architect advising someone who is choosing AI tools to safely bring a product to market. Today is ${new Date().toDateString()}.
+
+What they are building: """${m.brief}"""
+
+${stackSummary(m)}
+
+Tool catalog the app knows, by category (essential categories are needed for a safe launch):
+${catalogText()}
+
+Evaluate the stack for this specific app. Say what is missing for a safe, AI-centric launch and what to add; flag tools that don't fit this app and should be removed; and suggest swaps where another option in the catalog suits this app better. Search the web for tools released or gaining fast adoption in roughly the last 6-12 months that suit this app, and recommend at most 2 such "hot new" options (they may be outside the catalog), with a source. Every recommendation needs a short explanation tied to their app. Don't invent usage numbers.
+
+${FORMAT}`;
+  }
+  function followPrompt(m, q) {
+    return `${q}\n\n(Current state, for reference) ${stackSummary(m)}\n\n${FORMAT}`;
+  }
+  // Match Claude's tool names to the catalog: exact, then without "(…)", then one name being the other plus extra words ("Lakera Guard" -> "Lakera").
+  function toolByName(name) {
+    const n = String(name || "").toLowerCase().trim(), bare = (x) => x.replace(/\s*\(.*\)/, "").trim();
+    if (!n) return null;
+    return tools.find((t) => t.name.toLowerCase() === n) || tools.find((t) => bare(t.name.toLowerCase()) === bare(n))
+      || tools.find((t) => { const c = bare(t.name.toLowerCase()); return c.length > 3 && (n.startsWith(c + " ") || bare(n).length > 3 && c.startsWith(bare(n) + " ")); }) || null;
+  }
+  function cleanAdvice(r) {
+    const recs = Array.isArray(r && r.recommendations) ? r.recommendations : [];
+    return {
+      summary: String((r && r.summary) || "").slice(0, 1200),
+      recommendations: recs.slice(0, 8).map((x) => ({ action: ["add", "remove", "swap"].includes(x && x.action) ? x.action : "add", tool: String(x.tool || "").slice(0, 80), category: String(x.category || "").slice(0, 80),
+        replaces: x.replaces ? String(x.replaces).slice(0, 80) : null, hot: !!x.hot, why: String(x.why || "").slice(0, 600), url: safeUrl(x.url) })).filter((x) => x.tool),
+    };
+  }
+  async function runAdvisor(m, question) {
+    const be = await advisorBackend();
+    if (!be) { advisorErr = cloud.configured ? "Sign in to ask Claude about your stack." : "The Claude advisor isn't available in this copy of the app."; refreshView(); return; }
+    m.chat = m.chat || [];
+    const userText = question ? followPrompt(m, question) : firstPrompt(m);
+    // The first turn always carries the full brief and catalog; follow-ups build on the conversation.
+    const history = question ? m.chat.map((x) => ({ role: x.role, content: x.prompt || JSON.stringify(x.data) })) : [];
+    const msgs = [...history, { role: "user", content: userText }];
+    if (!question) m.chat = [];
+    m.chat.push({ role: "user", text: question || "Review this stack for my app.", prompt: userText });
+    advising = true; advisorErr = ""; persist(); refreshView();
+    try {
+      const data = cleanAdvice(await be.ask(msgs));
+      m.chat.push({ role: "assistant", data, web: be.web, at: nowISO() });
+    } catch (e) {
+      m.chat.pop();
+      advisorErr = e && e.code === "rate_limited" ? "Too many requests. Try again in a minute." : e && e.code === "not_granted" ? "Claude access wasn't allowed for this page." : (e && e.message) || "Couldn't reach Claude. Try again.";
+    }
+    advising = false; persist(); refreshView();
+  }
+  function recCard(r, m, i) {
+    const t = toolByName(r.tool), s = new Set(m.tools), inStack = t && s.has(t.id), rep = r.replaces ? toolByName(r.replaces) : null;
+    let btn = "";
+    if (t && r.action === "add" && !inStack) btn = `<button class="btn primary sm" data-act="rec-apply" data-id="${i}">Add to stack</button>`;
+    else if (t && r.action === "remove" && inStack) btn = `<button class="btn soft sm" data-act="rec-apply" data-id="${i}">Remove from stack</button>`;
+    else if (t && r.action === "swap" && !inStack) btn = `<button class="btn primary sm" data-act="rec-apply" data-id="${i}">Swap in${rep && s.has(rep.id) ? " for " + esc(rep.name) : ""}</button>`;
+    else if (t && inStack && r.action !== "remove") btn = `<span class="muted small">✓ In your stack</span>`;
+    else if (t && !inStack && r.action === "remove") btn = `<span class="muted small">✓ Removed</span>`;
+    const label = { add: "Add", remove: "Remove", swap: "Swap" }[r.action];
+    return `<li class="rec rec-${r.action}">
+      <div class="rec-head">${t ? logo(t) : `<span class="logo"><b style="background:hsl(${hue(r.tool)} 55% 45%)">${esc(initials(r.tool))}</b></span>`}
+        <div class="rec-title"><strong>${esc(r.tool)}</strong> <span class="tag rec-tag">${label}</span>${r.hot ? `<span class="tag hot">🔥 Hot new</span>` : ""}${!t ? `<span class="tag muted-tag">Not in catalog yet</span>` : ""}
+        <div class="muted small">${esc(r.category)}${r.replaces ? " · instead of " + esc(r.replaces) : ""}</div></div>
+        <div class="rec-act">${btn}</div></div>
+      <p class="rec-why">${esc(r.why)}</p>
+      ${r.url ? `<a class="small" href="${esc(r.url)}" target="_blank" rel="noopener">Source ↗</a>` : ""}
+    </li>`;
+  }
+  function showAdvisor(id) {
+    const m = mapById(id) || activeMap();
+    view = "advisor:" + m.id;
+    if (!m.brief) { showBrief(m); return; }
+    const chat = (m.chat || []).map((x, k) => x.role === "user"
+      ? `<div class="bubble me">${esc(x.text)}</div>`
+      : `<div class="bubble claude"><p>${esc(x.data.summary)}</p>${x.data.recommendations.length ? `<ol class="recs">${x.data.recommendations.map((r, i) => recCard(r, m, k + ":" + i)).join("")}</ol>` : ""}
+          <p class="muted small">Claude can make mistakes; check pricing, terms and compliance with each vendor.${x.web ? "" : " Web search wasn't available, so recent launches may be missing."}</p></div>`).join("");
+    const st = dlg.scrollTop;
+    open(`<div class="stack-head"><h2>Ask Claude about “${esc(m.name)}”</h2></div>
+      <div class="brief-box"><div class="muted small">What you're building</div><p>${esc(m.brief)}</p><button class="linkish inline small" data-act="brief-edit" data-id="${esc(m.id)}">Edit description</button></div>
+      <div class="chat">${chat || ""}${advising ? `<div class="bubble claude thinking">Claude is reviewing your stack${(m.chat || []).length < 2 ? " and searching for new tools" : ""}…</div>` : ""}
+        ${advisorErr ? `<p class="acct-msg">${esc(advisorErr)}</p>` : ""}</div>
+      <form class="chat-input" data-form="advisor" data-id="${esc(m.id)}">
+        <input name="q" placeholder="${(m.chat || []).length ? "Ask a follow-up, e.g. Is there a cheaper option for auth?" : "Ask Claude about your stack"}" maxlength="600" ${advising ? "disabled" : ""} autocomplete="off">
+        <button class="btn primary sm" ${advising ? "disabled" : ""}>Send</button>
+        <button type="button" class="btn soft sm" data-act="advisor-recheck" data-id="${esc(m.id)}" ${advising ? "disabled" : ""}>Re-check stack</button>
+      </form>
+      <div class="actions end"><button class="btn ghost sm" data-act="back-stack">Back to stack</button></div>`);
+    dlg.scrollTop = advising || (m.chat || []).length ? dlg.scrollHeight : st;
+  }
+  function showBrief(m) {
+    view = "brief:" + m.id;
+    open(`<h2>Describe what you're building</h2>
+      <p class="muted">Claude uses this to check “${esc(m.name)}” for gaps and suggest what to add, remove or swap.</p>
+      <form class="newstack" data-form="brief" data-id="${esc(m.id)}">
+        <label>Describe the app you want to build<textarea name="brief" rows="4" minlength="20" maxlength="4000" required placeholder="e.g. A telehealth app where patients book video visits, an AI assistant summarizes symptoms for the doctor, and we bill insurance. US only, needs HIPAA.">${esc(m.brief || "")}</textarea></label>
+        <div class="actions end"><button type="button" class="btn ghost sm" data-act="back-stack">Cancel</button><button class="btn primary sm">Ask Claude</button></div>
+      </form>`);
+  }
+  function applyRec(key) {
+    const [k, i] = String(key).split(":").map(Number), m = activeMap();
+    const msg = (m.chat || [])[k], r = msg && msg.data && msg.data.recommendations[i]; if (!r) return;
+    const t = toolByName(r.tool); if (!t) return;
+    if (r.action === "remove") stack.delete(t.id);
+    else { stack.add(t.id); const rep = r.replaces && toolByName(r.replaces); if (rep && (r.action === "swap")) stack.delete(rep.id); }
+    saveStack(); render(); showAdvisor(m.id);
+  }
+
   let toastTimer;
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500); }
 
@@ -729,6 +901,11 @@
       case "dash-tab": confirmDelete = null; renamingId = null; acctMsg = ""; showDashboard(id); return true;
       case "dash-back": showDashboard("maps"); return true;
       case "new-stack": showNewStack(); return true;
+      case "ask-claude": showAdvisor(activeMap().id); return true;
+      case "advisor-recheck": { const m = mapById(id); if (m && !advising) runAdvisor(m); return true; }
+      case "brief-edit": { const m = mapById(id); if (m) showBrief(m); return true; }
+      case "rec-apply": applyRec(id); return true;
+      case "photo-remove": profile = { ...profile, photo: "", updated: nowISO(), dirty: true }; keep(PROFILE_STORE, profile); renderHeader(); scheduleSync(); showDashboard("profile", true); return true;
       case "map-view": showMap(id); return true;
       case "map-open": openMap(id); showStack(); return true;
       case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
@@ -751,7 +928,7 @@
         el.disabled = true;
         cloud.signOut().catch(() => {}).then(() => { resetLocal(); authMode = "signin"; acctMsg = "Signed out. Your Stack Maps are saved in your account."; showDashboard("account"); });
         return true;
-      case "data-export": saveFile(new Blob([JSON.stringify({ app: "ai-tool-map", exported: nowISO(), profile: { ...profile, dirty: undefined }, maps: live(), activeId }, null, 2)], { type: "application/json" }), "ai-tool-map-backup.json", el); return true;
+      case "data-export": saveFile(new Blob([JSON.stringify({ app: "ai-tool-map", exported: nowISO(), profile: { ...profile, dirty: undefined }, maps: live().map(({ chat, ...m }) => m), activeId }, null, 2)], { type: "application/json" }), "ai-tool-map-backup.json", el); return true;
       case "data-erase": confirmDelete = "__all"; showDashboard("account"); return true;
       case "data-erase-yes":
         confirmDelete = null;
