@@ -15,6 +15,11 @@
     }
   }
   const toolById = Object.fromEntries(tools.map((t) => [t.id, t]));
+  const stats = D.stats || {};
+  // One line under each description: the published figure and its date, or that none was found.
+  const statLine = (t) => stats[t.id]
+    ? `<span class="stat">Usage: ${esc(stats[t.id][0])} · ${esc(stats[t.id][1])}</span>`
+    : `<span class="stat none-stat">Usage: no public figure · checked ${esc(D.statsChecked)}</span>`;
 
   // ---- State ----
   const STORE = "ai-tool-map-stack-v1";
@@ -73,7 +78,7 @@
     return `<li class="${cls}">
       <button class="row-main" data-open="${esc(t.id)}" title="Open details (shift-click to compare)">
         <span class="rank">${rank}</span>${logo(t)}
-        <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></span>
+        <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span>${statLine(t)}</span>
       </button>
       <button class="use ${using ? "on" : ""}" data-act="stack" data-id="${esc(t.id)}" aria-pressed="${using}">${using ? "✓ Using" : "Use"}</button>
     </li>`;
@@ -135,6 +140,9 @@
     open(`
       <div class="detail-head">${logo(t, "lg")}<div><h2>${esc(t.name)}</h2><div class="meta">${esc(c.name)} · ${esc(g.name)}</div></div></div>
       <p class="desc">${esc(t.desc)}</p>
+      <p class="stat-detail">${stats[t.id]
+        ? `<strong>Usage:</strong> ${esc(stats[t.id][0])} <span class="muted">· published ${esc(stats[t.id][1])} · <a href="${esc(stats[t.id][2])}" target="_blank" rel="noopener noreferrer">source ↗</a></span>`
+        : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(D.statsChecked)}</span>`}</p>
       <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential ? " Most products need this covered before a public launch." : ""}</div>
       <div class="actions">
         <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(t.domain)} ↗</a>
@@ -151,6 +159,7 @@
       <table class="cmp">
         ${row("", (t) => `${logo(t)}<br><strong>${esc(t.name)}</strong>`)}
         ${row("What it is", (t) => esc(t.desc))}
+        ${row("Usage", (t) => stats[t.id] ? `${esc(stats[t.id][0])}<br><span class="muted">${esc(stats[t.id][1])} · <a href="${esc(stats[t.id][2])}" target="_blank" rel="noopener noreferrer">source ↗</a></span>` : `<span class="muted">No public figure</span>`)}
         ${row("Category", (t) => esc(catById[t.cat].name))}
         ${row("Stage", (t) => esc(groupById[catById[t.cat].group].name))}
         ${row("Website", (t) => `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.domain)} ↗</a>`)}

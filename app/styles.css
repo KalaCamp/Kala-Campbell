@@ -134,3 +134,8 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .use:hover { border-color: var(--accent); }
 .use.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 .more { margin-top: 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px; }
+
+.row-text .stat { font-size: 11.5px; color: var(--ok); font-weight: 600; margin-top: 2px; }
+.row-text .stat.none-stat { color: var(--muted); font-weight: 400; font-style: italic; }
+.stat-detail { font-size: 14px; margin: 0 0 6px; }
+.muted { color: var(--muted); }

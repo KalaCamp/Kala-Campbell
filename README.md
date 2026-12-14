@@ -30,3 +30,7 @@ The AI market moves fast. Catalog last reviewed December 2026: verify pricing, t
 ## Logos
 
 About 210 logos are bundled in `app/logos/` from [simple-icons](https://simpleicons.org) (CC0) and [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT), so they show even offline. Regenerate with `scripts/build-logos.js` (fix wrong matches in `scripts/logo-overrides.json`). Other tools use the company's favicon when online, or a colored monogram. All logos are trademarks of their owners and shown only to identify each product.
+
+## Usage stats
+
+Each tool row shows a published usage figure with its publication date (DD/MM/YY); the tool's detail view links the source. Figures are only included where the company or a reputable outlet published one (`stats` in `app/data.js`). Tools without one show "no public figure" with the date the catalog was last checked. The list order is a separate editorial estimate of adoption.
