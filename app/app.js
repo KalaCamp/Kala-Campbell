@@ -1,0 +1,211 @@
+(function () {
+  "use strict";
+  const D = window.AI_MAP;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---- Flatten catalog ----
+  const catById = Object.fromEntries(D.categories.map((c) => [c.id, c]));
+  const groupById = Object.fromEntries(D.groups.map((g) => [g.id, g]));
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const tools = [];
+  for (const [catId, list] of Object.entries(D.tools)) {
+    for (const [name, domain, desc, url] of list) {
+      tools.push({ id: catId + ":" + slug(name), name, domain, desc, url: url || "https://" + domain, cat: catId });
+    }
+  }
+  const toolById = Object.fromEntries(tools.map((t) => [t.id, t]));
+
+  // ---- State ----
+  const STORE = "ai-tool-map-stack-v1";
+  let stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").filter((id) => toolById[id]));
+  let compare = [];
+  let activeGroup = "all";
+  const saveStack = () => localStorage.setItem(STORE, JSON.stringify([...stack]));
+
+  // ---- Logos: company favicon, falling back to a colored monogram ----
+  const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const initials = (n) => n.replace(/\(.*?\)/g, "").split(/[\s.&-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  function logo(t, cls = "") {
+    const src = "https://www.google.com/s2/favicons?sz=128&domain=" + encodeURIComponent(t.domain);
+    // The monogram shows until the real logo loads, and stays if it never does.
+    return `<span class="logo ${cls}" data-name="${esc(t.name)}" data-domain="${esc(t.domain)}"><b style="background:hsl(${hue(t.name)} 55% 45%)">${esc(initials(t.name))}</b><img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+  }
+  // Image events don't bubble, so listen in the capture phase.
+  document.addEventListener("load", (e) => {
+    const img = e.target;
+    if (img instanceof HTMLImageElement && img.parentElement && img.parentElement.classList.contains("logo")) {
+      // Google returns a tiny generic globe for unknown sites; treat anything under 32px as missing.
+      if (img.naturalWidth < 32 && !img.dataset.retry) return img.dispatchEvent(new Event("error"));
+      img.classList.add("ok");
+    }
+  }, true);
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.parentElement || !img.parentElement.classList.contains("logo")) return;
+    if (!img.dataset.retry) {
+      img.dataset.retry = "1";
+      img.src = "https://icons.duckduckgo.com/ip3/" + img.parentElement.dataset.domain + ".ico";
+      return;
+    }
+    img.remove();
+  }, true);
+
+  // ---- Render map ----
+  function matches(t, q) {
+    if (!q) return true;
+    const c = catById[t.cat];
+    return (t.name + " " + t.desc + " " + t.domain + " " + c.name + " " + groupById[c.group].name).toLowerCase().includes(q);
+  }
+
+  function tile(t) {
+    const cls = ["tile", stack.has(t.id) ? "picked" : "", compare.includes(t.id) ? "comparing" : ""].join(" ");
+    return `<button class="${cls}" data-id="${esc(t.id)}" title="${esc(t.name + ": " + t.desc)}">${logo(t)}<span class="name">${esc(t.name)}</span></button>`;
+  }
+
+  function render() {
+    const q = $("#search").value.trim().toLowerCase();
+    const essentialsOnly = $("#essentials").checked;
+    let html = "", shown = 0;
+    for (const g of D.groups) {
+      if (activeGroup !== "all" && g.id !== activeGroup) continue;
+      let cats = "";
+      for (const c of D.categories.filter((c) => c.group === g.id)) {
+        if (essentialsOnly && !c.essential) continue;
+        const list = tools.filter((t) => t.cat === c.id && matches(t, q));
+        if (!list.length) continue;
+        shown += list.length;
+        const covered = list.some((t) => stack.has(t.id)) || tools.some((t) => t.cat === c.id && stack.has(t.id));
+        const tag = c.essential ? `<span class="tag ${covered ? "ok" : ""}">${covered ? "✓ in stack" : "Launch essential"}</span>` : "";
+        cats += `<section class="cat" id="cat-${c.id}"><h3>${esc(c.name)} ${tag}</h3><p class="why">${esc(c.why)}</p><div class="logos">${list.map(tile).join("")}</div></section>`;
+      }
+      if (cats) html += `<section class="group"><h2>${esc(g.name)}</h2><p>${esc(g.blurb)}</p><div class="cats">${cats}</div></section>`;
+    }
+    $("#map").innerHTML = html;
+    $("#empty").hidden = shown > 0;
+    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories.`;
+    $("#stackCount").textContent = stack.size;
+    renderTray();
+  }
+
+  function renderNav() {
+    const chips = [{ id: "all", name: "All" }, ...D.groups.map((g) => ({ id: g.id, name: g.name.replace(/^\d+\.\s*/, "") }))];
+    $("#groupNav").innerHTML = chips.map((c) => `<button class="chip ${c.id === activeGroup ? "on" : ""}" data-group="${c.id}">${esc(c.name)}</button>`).join("");
+  }
+
+  // ---- Dialog ----
+  const dlg = $("#dlg");
+  function open(html) { $("#dlgBody").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+
+  function showTool(id) {
+    const t = toolById[id], c = catById[t.cat], g = groupById[c.group];
+    const alts = tools.filter((x) => x.cat === t.cat && x.id !== t.id);
+    open(`
+      <div class="detail-head">${logo(t, "lg")}<div><h2>${esc(t.name)}</h2><div class="meta">${esc(c.name)} · ${esc(g.name)}</div></div></div>
+      <p class="desc">${esc(t.desc)}</p>
+      <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential ? " Most products need this covered before a public launch." : ""}</div>
+      <div class="actions">
+        <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(t.domain)} ↗</a>
+        <button class="btn" data-act="stack" data-id="${esc(t.id)}">${stack.has(t.id) ? "Remove from my stack" : "+ Add to my stack"}</button>
+        <button class="btn" data-act="compare" data-id="${esc(t.id)}">${compare.includes(t.id) ? "Remove from compare" : "+ Compare"}</button>
+      </div>
+      ${alts.length ? `<div class="alts"><h4>Alternatives in ${esc(c.name)}</h4><div class="logos">${alts.map(tile).join("")}</div></div>` : ""}`);
+  }
+
+  function showCompare() {
+    const list = compare.map((id) => toolById[id]);
+    const row = (label, f) => `<tr><th>${label}</th>${list.map((t) => `<td>${f(t)}</td>`).join("")}</tr>`;
+    open(`<h2>Compare</h2>
+      <table class="cmp">
+        ${row("", (t) => `${logo(t)}<br><strong>${esc(t.name)}</strong>`)}
+        ${row("What it is", (t) => esc(t.desc))}
+        ${row("Category", (t) => esc(catById[t.cat].name))}
+        ${row("Stage", (t) => esc(groupById[catById[t.cat].group].name))}
+        ${row("Website", (t) => `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.domain)} ↗</a>`)}
+        ${row("", (t) => `<button class="btn" data-act="stack" data-id="${esc(t.id)}">${stack.has(t.id) ? "In stack ✓" : "+ My stack"}</button>`)}
+      </table>`);
+  }
+
+  function showStack() {
+    const essentials = D.categories.filter((c) => c.essential);
+    const covered = essentials.filter((c) => tools.some((t) => t.cat === c.id && stack.has(t.id)));
+    const pct = Math.round((covered.length / essentials.length) * 100);
+    const chip = (t) => `<span class="stack-tool">${logo(t)}${esc(t.name)}</span>`;
+    const rows = D.categories.map((c) => {
+      const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
+      if (!picked.length && !c.essential) return "";
+      return `<li><span class="cat-name">${esc(c.name)}</span><span class="tools">${picked.length ? picked.map(chip).join("") : `<span class="missing">Not chosen yet · <a href="#cat-${c.id}" data-act="goto">browse</a></span>`}</span></li>`;
+    }).join("");
+    open(`<h2>My stack</h2>
+      <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.</p>
+      <div class="meter"><div style="width:${pct}%"></div></div>
+      <ul class="stack-list">${rows}</ul>
+      <div class="actions">
+        <button class="btn" data-act="copy">Copy as text</button>
+        ${stack.size ? `<button class="btn ghost" data-act="clearstack">Clear stack</button>` : ""}
+      </div>
+      <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only.</p>`);
+  }
+
+  function stackText() {
+    const lines = ["My AI tool stack", ""];
+    for (const c of D.categories) {
+      const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
+      if (picked.length) lines.push(`${c.name}: ${picked.map((t) => `${t.name} (${t.url})`).join(", ")}`);
+      else if (c.essential) lines.push(`${c.name}: (not chosen yet)`);
+    }
+    return lines.join("\n");
+  }
+
+  // ---- Compare tray ----
+  function renderTray() {
+    $("#tray").hidden = compare.length === 0;
+    $("#trayItems").innerHTML = compare.map((id) => {
+      const t = toolById[id];
+      return `<span class="tray-item">${logo(t)}${esc(t.name)}<button data-act="uncompare" data-id="${esc(id)}" aria-label="Remove">×</button></span>`;
+    }).join("");
+    $("#compareBtn").disabled = compare.length < 2;
+    $("#compareBtn").textContent = compare.length < 2 ? "Pick 2+ to compare" : `Compare ${compare.length}`;
+  }
+
+  function toggleCompare(id) {
+    if (compare.includes(id)) compare = compare.filter((x) => x !== id);
+    else { if (compare.length >= 4) compare.shift(); compare.push(id); }
+  }
+
+  // ---- Events ----
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act], .tile, .chip");
+    if (!el) return;
+    if (el.classList.contains("chip")) { activeGroup = el.dataset.group; renderNav(); render(); return; }
+    if (el.classList.contains("tile")) {
+      if (e.shiftKey || e.metaKey) { toggleCompare(el.dataset.id); render(); return; }
+      showTool(el.dataset.id); return;
+    }
+    const id = el.dataset.id;
+    switch (el.dataset.act) {
+      case "stack":
+        stack.has(id) ? stack.delete(id) : stack.add(id); saveStack(); render();
+        if (dlg.open) ($("#dlgBody table") ? showCompare() : showTool(id));
+        break;
+      case "compare": toggleCompare(id); render(); showTool(id); break;
+      case "uncompare": toggleCompare(id); render(); break;
+      case "copy":
+        navigator.clipboard.writeText(stackText()).then(() => { el.textContent = "Copied ✓"; }, () => { el.textContent = "Copy failed"; });
+        break;
+      case "clearstack": stack.clear(); saveStack(); render(); showStack(); break;
+      case "goto": dlg.close(); activeGroup = "all"; $("#essentials").checked = false; $("#search").value = ""; renderNav(); render(); break;
+    }
+  });
+  $("#search").addEventListener("input", render);
+  $("#essentials").addEventListener("change", render);
+  $("#stackBtn").addEventListener("click", showStack);
+  $("#compareBtn").addEventListener("click", showCompare);
+  $("#clearCompare").addEventListener("click", () => { compare = []; render(); });
+  $("#dlgClose").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  $("#reviewed").textContent = D.reviewed;
+  renderNav();
+  render();
+})();

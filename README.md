@@ -1,1 +1,27 @@
-# Kala-Campbell
+# AI Tool Map
+
+A clickable visual map of the logos of companies that offer AI tools and integrations, organized as a launch path for bringing a product to market safely, plus vertical AI for each major industry.
+
+**Open it:** open `app/index.html` in any browser. No install or build step.
+
+## What's in it
+
+- About 460 tools in 37 categories, grouped in launch order:
+  1. Ideate & design (assistants, design and prototyping)
+  2. Build (coding agents like Claude Code and Codex, app builders like Base44 and Figma Make, model APIs, agent frameworks)
+  3. Connect & store data (API integrators, databases, vector stores, data platforms)
+  4. Launch safely (auth, payments and tax, security and AI guardrails, compliance and privacy, testing, hosting)
+  5. Operate & grow (monitoring and LLM evals, analytics, marketing, sales, support)
+  6. Create content (image, video, voice and music)
+  7. Work smarter (note takers, docs and productivity, BI, HR)
+  8. Industry solutions (finance, healthcare, retail, legal, insurance, education, real estate, industrial and public sector, agriculture)
+- Click a logo for what it does, why the category matters, a link to the vendor, and alternatives.
+- Shift-click (or use "+ Compare") to compare up to 4 tools side by side, e.g. Claude Code vs Base44 vs Figma Make vs Codex.
+- "My stack" saves your picks in the browser and shows launch readiness across the 10 essential categories. Copy it out as text.
+- Search across names, descriptions and categories (try "HIPAA", "note taker", "KYC").
+
+## Editing the catalog
+
+All data lives in `app/data.js`. Add a tool as `[name, domain, description, optional URL]` under its category. Logos come from each company's favicon via the domain; a colored monogram shows if no logo is available.
+
+The AI market moves fast. Catalog last reviewed December 2026: verify pricing, terms and compliance claims with each vendor.

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tool Map: the AI stack to build and launch a product</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>AI Tool Map</h1>
+      <p class="sub">Every AI tool you need to build, launch and run a product, by category and industry. Click any logo.</p>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search tools, e.g. note taker, HIPAA, Claude" aria-label="Search tools" />
+      <label class="toggle"><input id="essentials" type="checkbox" /> Launch essentials only</label>
+      <button id="stackBtn" class="btn">My stack <span id="stackCount" class="pill">0</span></button>
+    </div>
+    <nav id="groupNav" class="chips" aria-label="Filter by stage"></nav>
+  </header>
+
+  <main id="map" class="map"></main>
+  <p id="empty" class="empty" hidden>No tools match that search.</p>
+
+  <footer class="foot">
+    <span id="stats"></span>
+    <span>Logos are each company's own favicon, shown for identification only. Catalog last reviewed <span id="reviewed"></span>; verify pricing, terms and compliance claims with each vendor.</span>
+  </footer>
+
+  <!-- Compare tray -->
+  <div id="tray" class="tray" hidden>
+    <div id="trayItems" class="tray-items"></div>
+    <button id="compareBtn" class="btn primary">Compare</button>
+    <button id="clearCompare" class="btn ghost">Clear</button>
+  </div>
+
+  <!-- Detail / compare / stack dialog -->
+  <dialog id="dlg">
+    <button class="close" id="dlgClose" aria-label="Close">×</button>
+    <div id="dlgBody"></div>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
