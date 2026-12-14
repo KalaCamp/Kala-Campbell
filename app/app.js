@@ -38,7 +38,7 @@
   }
   function refreshBtn(t) {
     const s = getStat(t.id), busy = refreshing.has(t.id);
-    return `<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure${s.checked ? " (last checked " + esc(s.checked) + ")" : ""}" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button>`;
+    return `<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" data-tip="Refresh data" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button>`;
   }
 
   // Refresh: ask Claude (with web search) for the newest published figure when the page can;
@@ -238,7 +238,7 @@
       <p class="stat-detail">${(() => { const st = getStat(t.id); return st.figure
         ? `<strong>Usage:</strong> ${esc(st.figure)} <span class="muted">· published ${esc(st.date || "date unknown")}${safeUrl(st.url) ? ` · <a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""} · checked ${esc(st.checked)}</span>`
         : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(st.checked)}</span>`; })()}
-        <button class="refresh ${refreshing.has(t.id) ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure" aria-label="Refresh usage figure" ${refreshing.has(t.id) ? "disabled" : ""}>↻</button></p>
+        <button class="refresh ${refreshing.has(t.id) ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" data-tip="Refresh data" aria-label="Refresh usage figure" ${refreshing.has(t.id) ? "disabled" : ""}>↻</button></p>
       <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential === true ? " Most products need this covered before a public launch." : c.essential === "ai" ? " Essential before launch if your product calls an AI model." : ""}</div>
       <div class="actions">
         <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(t.domain)} ↗</a>

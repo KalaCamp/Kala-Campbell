@@ -336,3 +336,9 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .brandname { flex: none; }
 .title-row { margin-bottom: 12px; }
 @media (max-width: 640px) { .brand-desc { padding-left: 0; border-left: 0; font-size: 12.5px; } }
+
+/* Instant "Refresh data" tooltip (the browser's own title tooltip waits about a second) */
+.refresh[data-tip] { position: relative; }
+.refresh[data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: #161a23; color: #fff; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; padding: 6px 8px; border-radius: 6px; pointer-events: none; opacity: 0; transition: opacity .08s; z-index: 30; }
+.refresh[data-tip]:hover::after, .refresh[data-tip]:focus-visible::after { opacity: 1; }
+.refresh.spin[data-tip]::after { display: none; }
