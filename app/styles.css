@@ -180,3 +180,49 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .tag.ai { color: #7c3aed; }
 .tag.ai.ok { color: var(--ok); }
 .actions.end { justify-content: flex-end; }
+
+/* Account: dashboard, profile and Stack Map archive */
+.avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; vertical-align: middle; }
+.avatar.lg { width: 52px; height: 52px; font-size: 20px; margin: 0; flex: none; }
+.dash-btn { display: inline-flex; align-items: center; padding: 6px 12px 6px 7px; }
+.btn.sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 16px; }
+.tab { border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .pill { background: var(--line); color: var(--ink); }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.map-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--card); }
+.map-card.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.map-card h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.map-meta { margin: 0; font-size: 12.5px; color: var(--muted); }
+.meter.sm { height: 6px; margin: 0; }
+.map-logos { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-height: 28px; font-size: 13px; }
+.map-logos .logo { width: 26px; height: 26px; border-radius: 7px; }
+.map-logos .logo img { width: 18px; height: 18px; }
+.map-logos .logo b { font-size: 10px; }
+.more-count { font-size: 12px; color: var(--muted); margin-left: 2px; }
+.map-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.linkish:hover { color: var(--accent); text-decoration: underline; }
+.linkish.inline { color: var(--accent); font-size: inherit; }
+.rename { display: flex; gap: 6px; flex-wrap: wrap; }
+.rename input, .save-bar input, .profile input, .profile select { flex: 1 1 160px; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.confirm { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink); }
+.save-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; font-size: 14px; }
+.save-bar label { font-weight: 600; font-size: 13px; }
+.save-bar input { max-width: 420px; }
+.save-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.profile { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px 16px; }
+.profile label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.profile-head, .profile .full { grid-column: 1 / -1; }
+.profile-head { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+.actions.full { align-items: center; margin-top: 4px; }
+.saved-note { color: var(--ok); font-size: 13px; }
+.data-box { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 6px; }
+.data-box h4 { margin: 10px 0 4px; font-size: 14px; }
+.data-box p { font-size: 13px; margin: 0; }
+.file-btn { display: inline-flex; align-items: center; }
+.small { font-size: 12px; }
+.map-preview { display: grid; gap: 12px; }

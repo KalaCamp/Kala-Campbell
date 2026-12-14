@@ -36,3 +36,12 @@ About 210 logos are bundled in `app/logos/` from [simple-icons](https://simpleic
 Each tool row shows a published usage figure with its publication date (DD/MM/YY); the tool's detail view links the source. Figures are only included where the company or a reputable outlet published one (`stats` in `app/data.js`). Tools without one show "no public figure" with the date the catalog was last checked. The list order is a separate editorial estimate of adoption.
 
 The ↻ icon next to each usage line checks for a newer figure. In the Claude artifact preview it asks Claude to search the web and saves the result (figure, publication date, source, date checked) in that browser; opened anywhere else, it opens a news search for the tool so you can check by hand.
+
+## Dashboard, profile and Stack Map archive
+
+The **Dashboard** button opens two tabs:
+
+- **Stack Map archive**: "My Stack" (the live stack) is always first. Save it under a name from My stack or the archive. Each saved map can be opened to edit (it loads into My Stack; save changes from My stack), renamed, deleted, and downloaded as a 2-page PDF (tool list + architecture infographic), or as a .txt list or .png infographic from its view.
+- **Profile settings**: name, email, company, role, industry focus and theme. Your name and company appear on downloaded maps.
+
+Everything is stored in this browser (localStorage). Export/import a JSON backup to move it to another browser. There is no server-side sign-in yet.

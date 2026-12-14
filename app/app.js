@@ -87,10 +87,11 @@
     "observe:braintrust": "evals:braintrust", "observe:arize": "evals:arize", "observe:weights-biases": "evals:weights-biases", "observe:galileo": "evals:galileo" };
   try { stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").map((id) => MOVED[id] || id).filter((id) => toolById[id])); } catch (e) { /* storage unavailable */ }
   let compare = [];
+  const currentStack = () => stack;
   // AI guardrails and evals become essential once the stack calls a model (a model API or agent framework is picked).
-  const usesAI = () => tools.some((t) => (t.cat === "models" || t.cat === "agents") && stack.has(t.id));
-  const isEssential = (c) => c.essential === true || (c.essential === "ai" && usesAI());
-  const essentialList = () => D.categories.filter(isEssential);
+  const usesAI = (s = stack) => tools.some((t) => (t.cat === "models" || t.cat === "agents") && s.has(t.id));
+  const isEssential = (c, s = stack) => c.essential === true || (c.essential === "ai" && usesAI(s));
+  const essentialList = (s = stack) => D.categories.filter((c) => isEssential(c, s));
   let activeGroup = "all";
   const saveStack = () => { try { localStorage.setItem(STORE, JSON.stringify([...stack])); } catch (e) { /* storage unavailable */ } };
 
@@ -271,6 +272,7 @@
       return `<li><span class="cat-name">${esc(c.name)}</span><span class="tools">${picked.length ? picked.map(chip).join("") : `<span class="missing">Not chosen yet · <a href="#cat-${c.id}" data-act="goto">browse</a></span>`}</span></li>`;
     }).join("");
     open(`<h2>My stack</h2>
+      ${stackSaveBar()}
       <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.${usesAI() ? " Includes AI guardrails and evals, because your stack calls an AI model." : ""}</p>
       <div class="meter"><div style="width:${pct}%"></div></div>
       <ul class="stack-list">${rows}</ul>
@@ -279,15 +281,15 @@
         ${stack.size ? `<button class="btn ghost soft" data-act="clearstack">Clear stack</button>` : ""}
         <button class="btn primary" data-act="infographic">Infographic</button>
       </div>
-      <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only.</p>`);
+      <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only. Your saved Stack Maps are in the <button class="linkish inline" data-act="dash-back">Dashboard</button>.</p>`);
   }
 
-  function stackText() {
-    const lines = ["My AI tool stack", ""];
+  function stackText(s = stack, title = "My AI tool stack") {
+    const lines = [title, ""];
     for (const c of D.categories) {
-      const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
+      const picked = tools.filter((t) => t.cat === c.id && s.has(t.id));
       if (picked.length) lines.push(`${c.name}: ${picked.map((t) => `${t.name} (${t.url})`).join(", ")}`);
-      else if (isEssential(c)) lines.push(`${c.name}: (not chosen yet)`);
+      else if (isEssential(c, s)) lines.push(`${c.name}: (not chosen yet)`);
     }
     return lines.join("\n");
   }
@@ -308,6 +310,261 @@
     else { if (compare.length >= 4) compare.shift(); compare.push(id); }
   }
 
+  // ---- Account: profile and the Stack Map archive (kept in this browser) ----
+  const PROFILE_STORE = "ai-tool-map-profile-v1", MAPS_STORE = "ai-tool-map-maps-v1", EDIT_STORE = "ai-tool-map-editing-v1";
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
+  let profile = { name: "", email: "", company: "", role: "", industry: "", theme: "system", ...load(PROFILE_STORE, {}) };
+  let maps = (load(MAPS_STORE, []) || []).map((m) => ({ ...m, tools: m.tools.map((id) => MOVED[id] || id).filter((id) => toolById[id]) }));
+  let editingId = load(EDIT_STORE, null);
+  if (editingId && !maps.some((m) => m.id === editingId)) editingId = null;
+  let dashTab = "maps", pending = null, renamingId = null, confirmDelete = null, viewing = null;
+  const saveMaps = () => keep(MAPS_STORE, maps);
+  const setEditing = (id) => { editingId = id; keep(EDIT_STORE, id); };
+  const ddmmyy = (iso) => { const d = new Date(iso); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, "0")).join("/"); };
+  const fileSlug = (s) => slug(s) || "stack-map";
+  const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+  const MY_STACK = "current"; // the live stack, always first in the archive
+  const mapById = (id) => id === MY_STACK ? { id: MY_STACK, name: "My Stack", tools: [...stack], updated: null } : maps.find((m) => m.id === id);
+  const readiness = (s) => { const e = essentialList(s); return { covered: e.filter((c) => tools.some((t) => t.cat === c.id && s.has(t.id))).length, total: e.length }; };
+  const editing = () => maps.find((m) => m.id === editingId) || null;
+  const unsaved = () => stack.size > 0 && !maps.some((m) => sameSet(new Set(m.tools), stack));
+
+  function applyProfile() {
+    const n = profile.name.trim();
+    $("#avatar").textContent = n ? initials(n) : "?";
+    $("#avatar").style.background = n ? `hsl(${hue(n)} 55% 45%)` : "";
+    if (profile.theme === "light" || profile.theme === "dark") document.documentElement.dataset.theme = profile.theme;
+    else delete document.documentElement.dataset.theme;
+  }
+
+  function newMap(name, ids) {
+    const now = new Date().toISOString();
+    const m = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim() || "Untitled stack map", tools: [...ids], created: now, updated: now };
+    maps.unshift(m); saveMaps(); return m;
+  }
+  function uniqueName(base) {
+    let n = base, i = 2;
+    while (maps.some((m) => m.name.toLowerCase() === n.toLowerCase())) n = `${base} (${i++})`;
+    return n;
+  }
+
+  function mapCard(m) {
+    const s = new Set(m.tools), r = readiness(s), isLive = m.id === MY_STACK, isEdit = m.id === editingId;
+    const logos = m.tools.slice(0, 8).map((id) => logo(toolById[id])).join("") + (m.tools.length > 8 ? `<span class="more-count">+${m.tools.length - 8}</span>` : "");
+    const title = renamingId === m.id
+      ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required autofocus><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
+      : `<h3><button class="linkish" data-act="map-view" data-id="${esc(m.id)}">${esc(m.name)}</button>${isLive ? `<span class="tag ok">Default</span>` : ""}${isEdit ? `<span class="tag">Editing</span>` : ""}</h3>`;
+    const meta = isLive ? `Live · updates as you mark tools` : `Saved ${ddmmyy(m.updated)}${m.created !== m.updated ? ` · created ${ddmmyy(m.created)}` : ""}`;
+    const del = confirmDelete === m.id
+      ? `<span class="confirm">Delete “${esc(m.name)}”? This can't be undone. <button class="btn danger sm" data-act="map-delete-yes" data-id="${esc(m.id)}">Delete</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>`
+      : "";
+    return `<article class="map-card ${isEdit ? "editing" : ""}">
+      ${title}
+      <p class="map-meta">${meta} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.covered} of ${r.total} launch essentials</p>
+      <div class="meter sm"><div style="width:${r.total ? Math.round(r.covered / r.total * 100) : 0}%"></div></div>
+      <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
+      ${del || `<div class="map-actions">
+        <button class="btn soft sm" data-act="map-edit" data-id="${esc(m.id)}">Edit</button>
+        ${isLive ? `<button class="btn soft sm" data-act="map-save-copy" ${m.tools.length ? "" : "disabled"}>Save as new map</button>`
+                 : `<button class="btn soft sm" data-act="map-rename" data-id="${esc(m.id)}">Rename</button>`}
+        <button class="btn soft sm" data-act="map-download" data-id="${esc(m.id)}" ${m.tools.length ? "" : "disabled"}>Download</button>
+        ${isLive ? "" : `<button class="btn ghost soft sm" data-act="map-delete" data-id="${esc(m.id)}">Delete</button>`}
+      </div>`}
+    </article>`;
+  }
+
+  function showDashboard(tab) {
+    if (tab) dashTab = tab;
+    viewing = null;
+    const hello = profile.name.trim() ? `Hi, ${esc(profile.name.trim().split(/\s+/)[0])}` : "Dashboard";
+    const tabs = `<div class="tabs" role="tablist">
+      <button role="tab" class="tab ${dashTab === "maps" ? "on" : ""}" aria-selected="${dashTab === "maps"}" data-act="dash-tab" data-id="maps">Stack Map archive <span class="pill">${maps.length + 1}</span></button>
+      <button role="tab" class="tab ${dashTab === "profile" ? "on" : ""}" aria-selected="${dashTab === "profile"}" data-act="dash-tab" data-id="profile">Profile settings</button></div>`;
+    let body;
+    if (dashTab === "profile") {
+      const inds = D.categories.filter((c) => c.group === "industry");
+      body = `<form class="profile" data-form="profile">
+        <div class="profile-head"><span class="avatar lg" style="${profile.name.trim() ? `background:hsl(${hue(profile.name.trim())} 55% 45%)` : ""}">${profile.name.trim() ? esc(initials(profile.name.trim())) : "?"}</span>
+          <div><strong>${esc(profile.name.trim() || "Your profile")}</strong><div class="muted">${esc([profile.role, profile.company].filter(Boolean).join(" · ") || "Add your details below")}</div></div></div>
+        <label>Name<input name="name" value="${esc(profile.name)}" maxlength="80" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" value="${esc(profile.email)}" maxlength="120" autocomplete="email"></label>
+        <label>Company<input name="company" value="${esc(profile.company)}" maxlength="80" autocomplete="organization"></label>
+        <label>Role<input name="role" value="${esc(profile.role)}" maxlength="80" autocomplete="organization-title"></label>
+        <label>Industry focus<select name="industry"><option value="">Any industry</option>${inds.map((c) => `<option value="${c.id}" ${profile.industry === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+        <label>Theme<select name="theme">${[["system", "Match my device"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<option value="${v}" ${profile.theme === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <div class="actions end full"><span class="saved-note" id="profileSaved"></span><button class="btn primary">Save profile</button></div>
+      </form>
+      <div class="data-box">
+        <h4>Your data</h4>
+        <p class="muted">Your profile and Stack Maps are saved in this browser only. Export a backup to move them to another browser or device.</p>
+        <div class="actions">
+          <button class="btn soft sm" data-act="data-export">Export backup (.json)</button>
+          <label class="btn soft sm file-btn">Import backup<input type="file" accept="application/json,.json" data-act-change="data-import" hidden></label>
+          ${confirmDelete === "__all" ? `<span class="confirm">Erase your profile and all saved maps from this browser? <button class="btn danger sm" data-act="data-erase-yes">Erase</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>`
+            : `<button class="btn ghost soft sm" data-act="data-erase">Erase all my data</button>`}
+        </div>
+        <p class="muted small" id="dataNote"></p>
+      </div>`;
+    } else {
+      const prompt = pending ? `<div class="callout">“My Stack” has tools that aren't saved in any map. Opening “${esc(mapById(pending).name)}” will replace them.
+        <div class="actions"><button class="btn primary sm" data-act="map-edit-save" data-id="${esc(pending)}">Save My Stack as a map, then open</button><button class="btn soft sm" data-act="map-edit-force" data-id="${esc(pending)}">Replace without saving</button><button class="btn ghost sm" data-act="map-edit-cancel">Cancel</button></div></div>` : "";
+      body = `${prompt}<div class="map-grid">${[mapById(MY_STACK), ...maps].map(mapCard).join("")}</div>
+        <p class="muted small">Edit loads a map into My Stack, where you can change tools on the main page, then save the changes from My stack.</p>`;
+    }
+    open(`<h2>${hello}</h2>${tabs}${body}`);
+    const f = $("#dlgBody .rename input"); if (f) { f.focus(); f.select(); }
+  }
+
+  // Opening a saved map for editing loads it into My Stack.
+  function editMap(id, force) {
+    if (id === MY_STACK) { pending = null; dlg.close(); showStack(); return; }
+    const m = mapById(id); if (!m) return;
+    if (!force && unsaved() && !sameSet(new Set(m.tools), stack)) { pending = id; showDashboard("maps"); return; }
+    pending = null;
+    stack = new Set(m.tools); saveStack(); setEditing(m.id); render(); showStack();
+  }
+
+  async function mapCanvases(m) {
+    const s = new Set(m.tools), by = profile.name.trim() ? `by ${profile.name.trim()}${profile.company ? ", " + profile.company : ""}` : "";
+    return [drawListCanvas(m, s, by), await drawInfographic(s, m.name, by)];
+  }
+
+  async function showMap(id) {
+    const m = mapById(id); if (!m) return;
+    viewing = id;
+    open(`<h2>${esc(m.name)}</h2><p class="muted">Drawing the list and infographic…</p>`);
+    const [list, info] = await mapCanvases(m);
+    if (viewing !== id) return;
+    lastCanvas = info; lastMap = { m, list, info };
+    open(`<h2>${esc(m.name)}</h2>
+      <p class="muted">${m.updated ? "Saved " + ddmmyy(m.updated) : "Live · My Stack"} · ${m.tools.length} tools</p>
+      <div class="map-preview"><img class="infographic" src="${list.toDataURL("image/png")}" alt="Tool list for ${esc(m.name)}"><img class="infographic" src="${info.toDataURL("image/png")}" alt="Architecture infographic for ${esc(m.name)}"></div>
+      <div class="actions end">
+        <button class="btn ghost" data-act="dash-back">Back to dashboard</button>
+        <button class="btn soft" data-act="map-edit" data-id="${esc(id)}">Edit</button>
+        <button class="btn soft" data-act="mapdl-txt">List (.txt)</button>
+        <button class="btn soft" data-act="mapdl-png">Infographic (.png)</button>
+        <button class="btn primary" data-act="mapdl-pdf">Download PDF (list + infographic)</button>
+      </div>`);
+  }
+  let lastMap = null;
+  async function downloadMap(id, btn) {
+    const m = mapById(id); if (!m) return;
+    btn.textContent = "Preparing…";
+    const [list, info] = await mapCanvases(m);
+    saveFile(canvasToPdf([list, info]), `${fileSlug(m.name)}.pdf`, btn);
+  }
+
+  // The list page: every category with picks (and essentials still empty), with each tool's link.
+  function drawListCanvas(m, s, by) {
+    const W = 1600, PAD = 56, SCALE = 2, COL = 420, LH = 30;
+    const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
+    const rows = D.categories.map((c) => ({ c, picked: tools.filter((t) => t.cat === c.id && s.has(t.id)) }))
+      .filter((r) => r.picked.length || isEssential(r.c, s));
+    const H = PAD * 2 + 150 + rows.reduce((h, r) => h + Math.max(1, r.picked.length) * LH + 22, 0) + 30;
+    const cv = document.createElement("canvas"); cv.width = W * SCALE; cv.height = H * SCALE;
+    const g = cv.getContext("2d"); g.scale(SCALE, SCALE);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    const r = readiness(s);
+    g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText(ellipsis(g, m.name, W - PAD * 2), PAD, PAD + 36);
+    g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;
+    g.fillText(ellipsis(g, `Tool list · ${s.size} tools · ${r.covered} of ${r.total} launch essentials covered · ${today()}${by ? " · " + by : ""}`, W - PAD * 2), PAD, PAD + 72);
+    let y = PAD + 130;
+    g.fillStyle = "#9aa0ad"; g.font = `600 14px ${FONT}`; g.fillText("CATEGORY", PAD, y - 18); g.fillText("TOOLS", PAD + COL, y - 18);
+    for (const { c, picked } of rows) {
+      g.strokeStyle = "#e3e6ee"; g.lineWidth = 1; g.beginPath(); g.moveTo(PAD, y - 4); g.lineTo(W - PAD, y - 4); g.stroke();
+      g.fillStyle = "#5d6475"; g.font = `600 17px ${FONT}`; g.fillText(ellipsis(g, c.name, COL - 24), PAD, y + 22);
+      if (!picked.length) { g.fillStyle = "#d97706"; g.font = `italic 500 17px ${FONT}`; g.fillText("No solution selected", PAD + COL, y + 22); }
+      picked.forEach((t, k) => {
+        const ty = y + k * LH;
+        g.fillStyle = "#161a23"; g.font = `600 17px ${FONT}`; g.fillText(t.name, PAD + COL, ty + 22);
+        const nw = g.measureText(t.name).width;
+        g.fillStyle = "#4f46e5"; g.font = `400 15px ${FONT}`; g.fillText(ellipsis(g, t.url.replace(/^https?:\/\//, ""), W - PAD * 2 - COL - nw - 20), PAD + COL + nw + 14, ty + 22);
+      });
+      y += Math.max(1, picked.length) * LH + 22;
+    }
+    g.fillStyle = "#9aa0ad"; g.font = `400 14px ${FONT}`;
+    g.fillText("Orange rows are launch-essential categories with no tool chosen yet. Made with AI Tool Map.", PAD, H - PAD + 10);
+    return cv;
+  }
+
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-form]"); if (!f) return;
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(f));
+    if (f.dataset.form === "profile") {
+      profile = { ...profile, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v).trim()])) };
+      keep(PROFILE_STORE, profile); applyProfile(); showDashboard("profile");
+      const n = $("#profileSaved"); if (n) n.textContent = "Saved ✓";
+    } else if (f.dataset.form === "rename") {
+      const m = maps.find((x) => x.id === f.dataset.id);
+      if (m && data.name.trim()) { m.name = data.name.trim(); m.updated = new Date().toISOString(); saveMaps(); }
+      renamingId = null; showDashboard("maps");
+    } else if (f.dataset.form === "savemap") {
+      const m = newMap(data.name, stack); setEditing(m.id); showStack();
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset.actChange !== "data-import" || !e.target.files[0]) return;
+    e.target.files[0].text().then((txt) => {
+      const d = JSON.parse(txt);
+      if (!d || d.app !== "ai-tool-map" || !Array.isArray(d.maps)) throw new Error("not a backup");
+      const known = new Set(maps.map((m) => m.id));
+      const added = d.maps.filter((m) => m && m.id && !known.has(m.id) && Array.isArray(m.tools))
+        .map((m) => ({ id: m.id, name: String(m.name || "Imported map").slice(0, 80), tools: m.tools.map((id) => MOVED[id] || id).filter((id) => toolById[id]), created: m.created || new Date().toISOString(), updated: m.updated || new Date().toISOString() }));
+      maps = [...added, ...maps]; saveMaps();
+      if (d.profile && typeof d.profile === "object") { profile = { ...profile, ...d.profile }; keep(PROFILE_STORE, profile); applyProfile(); }
+      showDashboard("profile"); $("#dataNote").textContent = `Imported ${added.length} map${added.length === 1 ? "" : "s"} and your profile.`;
+    }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't an AI Tool Map backup."; });
+  });
+
+  function handleAccountAct(act, id, el) {
+    switch (act) {
+      case "dash-tab": confirmDelete = null; showDashboard(id); return true;
+      case "dash-back": showDashboard("maps"); return true;
+      case "map-view": showMap(id); return true;
+      case "map-edit": editMap(id, false); return true;
+      case "map-edit-force": editMap(id, true); return true;
+      case "map-edit-save": newMap(uniqueName("My Stack " + today()), stack); editMap(id, true); return true;
+      case "map-edit-cancel": pending = null; showDashboard("maps"); return true;
+      case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
+      case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
+      case "map-save-copy": newMap(uniqueName("My Stack " + today()), stack); showDashboard("maps"); return true;
+      case "map-download": downloadMap(id, el); return true;
+      case "map-delete": confirmDelete = id; renamingId = null; showDashboard("maps"); return true;
+      case "map-delete-no": confirmDelete = null; showDashboard(); return true;
+      case "map-delete-yes": maps = maps.filter((m) => m.id !== id); saveMaps(); if (editingId === id) setEditing(null); confirmDelete = null; showDashboard("maps"); return true;
+      case "mapdl-pdf": if (lastMap) saveFile(canvasToPdf([lastMap.list, lastMap.info]), `${fileSlug(lastMap.m.name)}.pdf`, el); return true;
+      case "mapdl-png": if (lastMap) lastMap.info.toBlob((b) => saveFile(b, `${fileSlug(lastMap.m.name)}-infographic.png`, el), "image/png"); return true;
+      case "mapdl-txt": if (lastMap) saveFile(new Blob([stackText(new Set(lastMap.m.tools), lastMap.m.name)], { type: "text/plain" }), `${fileSlug(lastMap.m.name)}-list.txt`, el); return true;
+      case "map-save-changes": { const m = editing(); if (m) { m.tools = [...stack]; m.updated = new Date().toISOString(); saveMaps(); } showStack(); return true; }
+      case "map-stop-editing": setEditing(null); showStack(); return true;
+      case "data-export": saveFile(new Blob([JSON.stringify({ app: "ai-tool-map", exported: new Date().toISOString(), profile, maps, myStack: [...stack] }, null, 2)], { type: "application/json" }), "ai-tool-map-backup.json", el); return true;
+      case "data-erase": confirmDelete = "__all"; showDashboard("profile"); return true;
+      case "data-erase-yes":
+        profile = { name: "", email: "", company: "", role: "", industry: "", theme: "system" }; maps = []; confirmDelete = null;
+        [PROFILE_STORE, MAPS_STORE, EDIT_STORE].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
+        editingId = null; applyProfile(); showDashboard("profile"); return true;
+    }
+    return false;
+  }
+
+  // The save bar shown in My stack: save the live stack as a map, or save changes to the map being edited.
+  function stackSaveBar() {
+    const m = editing();
+    if (m) {
+      const dirty = !sameSet(new Set(m.tools), stack);
+      return `<div class="save-bar"><span>Editing <strong>${esc(m.name)}</strong>${dirty ? " · unsaved changes" : " · saved"}</span>
+        <span class="save-actions"><button class="btn primary sm" data-act="map-save-changes" ${dirty ? "" : "disabled"}>Save changes</button>
+        <button class="btn soft sm" data-act="map-save-copy-stack">Save as new map</button>
+        <button class="btn ghost sm" data-act="map-stop-editing">Done</button></span></div>`;
+    }
+    return `<form class="save-bar" data-form="savemap"><label for="mapName">Save to archive</label>
+      <input id="mapName" name="name" placeholder="Name this Stack Map, e.g. Telehealth MVP" maxlength="80" required ${stack.size ? "" : "disabled"}>
+      <button class="btn primary sm" ${stack.size ? "" : "disabled"}>Save</button></form>`;
+  }
+
   // ---- Events ----
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-act], [data-open]");
@@ -317,6 +574,7 @@
       showTool(el.dataset.open); return;
     }
     const id = el.dataset.id;
+    if (handleAccountAct(el.dataset.act, id, el)) return;
     switch (el.dataset.act) {
       case "stack":
         stack.has(id) ? stack.delete(id) : stack.add(id); saveStack(); render();
@@ -334,6 +592,7 @@
       case "dl-png": if (lastCanvas) lastCanvas.toBlob((b) => saveFile(b, "ai-stack-architecture.png", el), "image/png"); break;
       case "dl-pdf": if (lastCanvas) saveFile(canvasToPdf(lastCanvas), "ai-stack-architecture.pdf", el); break;
       case "clearstack": stack.clear(); saveStack(); render(); showStack(); break;
+      case "map-save-copy-stack": { const m = newMap(uniqueName((editing() ? editing().name : "My Stack") + " copy"), stack); setEditing(m.id); showStack(); break; }
       case "goto": dlg.close(); activeGroup = "all"; $("#essentials").checked = false; $("#search").value = ""; renderNav(); render(); break;
     }
   });
@@ -341,6 +600,7 @@
   $("#groupSelect").addEventListener("change", (e) => { activeGroup = e.target.value; render(); window.scrollTo(0, 0); });
   $("#essentials").addEventListener("change", render);
   $("#stackBtn").addEventListener("click", showStack);
+  $("#dashBtn").addEventListener("click", () => { pending = null; renamingId = null; confirmDelete = null; showDashboard("maps"); });
   $("#compareBtn").addEventListener("click", showCompare);
   $("#clearCompare").addEventListener("click", () => { compare = []; render(); });
   $("#dlgClose").addEventListener("click", () => dlg.close());
@@ -365,12 +625,13 @@
     return new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth || i.width ? i : null); i.onerror = () => res(null); i.src = src; });
   }
 
-  async function drawInfographic() {
+  async function drawInfographic(stack = null, title = "My AI product stack", subtitle = "") {
+    stack = stack || currentStack();
     const W = 1600, PAD = 48, GAP = 14, LABEL_W = 190, BOX_H = 118;
     const picked = (cid) => tools.filter((t) => t.cat === cid && stack.has(t.id));
     // Each layer shows categories with picks, plus essential ones still empty.
     const layers = LAYERS.map((l, i) => ({ ...l, color: LAYER_COLORS[i],
-      cats: l.cats.filter((cid) => picked(cid).length || isEssential(catById[cid])) })).filter((l) => l.cats.length);
+      cats: l.cats.filter((cid) => picked(cid).length || isEssential(catById[cid], stack)) })).filter((l) => l.cats.length);
     const rowsFor = (l) => Math.ceil(l.cats.length / 4);
     const H = PAD * 2 + 120 + layers.reduce((h, l) => h + rowsFor(l) * (BOX_H + GAP) + 22, 0) + 40;
     const SCALE = 2; // draw at 2x so the PNG and PDF stay sharp when zoomed or printed
@@ -379,11 +640,11 @@
     const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
     g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
     // Title block
-    const essentials = essentialList();
+    const essentials = essentialList(stack);
     const covered = essentials.filter((c) => picked(c.id).length).length;
-    g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText("My AI product stack", PAD, PAD + 36);
+    g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText(ellipsis(g, title, W - PAD * 2 - 360), PAD, PAD + 36);
     g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;
-    g.fillText(`Architecture overview · ${stack.size} tools · ${covered} of ${essentials.length} launch essentials covered · ${today()}`, PAD, PAD + 72);
+    g.fillText(ellipsis(g, `Architecture overview · ${stack.size} tools · ${covered} of ${essentials.length} launch essentials covered · ${today()}${subtitle ? " · " + subtitle : ""}`, W - PAD * 2 - 340), PAD, PAD + 72);
     // readiness bar
     g.fillStyle = "#e3e6ee"; roundRect(g, W - PAD - 320, PAD + 14, 320, 14, 7); g.fill();
     g.fillStyle = "#0f9d58"; roundRect(g, W - PAD - 320, PAD + 14, Math.max(14, 320 * covered / essentials.length), 14, 7); g.fill();
@@ -432,25 +693,31 @@
     g.fillStyle = "#fff"; g.font = `700 ${Math.round(s * 0.45)}px sans-serif`; g.textAlign = "center"; g.fillText(initials(t.name), x + s / 2, y + s * 0.68); g.textAlign = "left";
   }
 
-  // A one-page PDF holding the picture as a JPEG; small enough to need no library.
-  function canvasToPdf(cv) {
-    const jpg = atob(cv.toDataURL("image/jpeg", 0.92).split(",")[1]);
-    const pw = 842, ph = Math.round(842 * cv.height / cv.width); // A4-width landscape page, height to fit
+  // A PDF with one page per canvas, each holding the picture as a JPEG; small enough to need no library.
+  function canvasToPdf(canvases) {
+    const list = Array.isArray(canvases) ? canvases : [canvases];
     const enc = new TextEncoder(), parts = [], offsets = [];
     let len = 0;
     const push = (s) => { const b = typeof s === "string" ? enc.encode(s) : s; parts.push(b); len += b.length; };
-    const bin = new Uint8Array(jpg.length); for (let i = 0; i < jpg.length; i++) bin[i] = jpg.charCodeAt(i);
-    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
-    push("%PDF-1.4\n");
     const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n`); body(); push("\nendobj\n"); };
+    const n = list.length, pageIds = list.map((_, i) => 3 + i * 3);
+    push("%PDF-1.4\n");
     obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
-    obj(2, () => push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
-    obj(3, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
-    obj(4, () => { push(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n`); push(bin); push("\nendstream"); });
-    obj(5, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
-    const xref = len;
-    push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map((n) => String(offsets[n]).padStart(10, "0") + " 00000 n \n").join("")}`);
-    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    obj(2, () => push(`<< /Type /Pages /Kids [${pageIds.map((id) => id + " 0 R").join(" ")}] /Count ${n} >>`));
+    list.forEach((cv, i) => {
+      const jpg = atob(cv.toDataURL("image/jpeg", 0.92).split(",")[1]);
+      const bin = new Uint8Array(jpg.length); for (let k = 0; k < jpg.length; k++) bin[k] = jpg.charCodeAt(k);
+      const pw = 842, ph = Math.round(842 * cv.height / cv.width); // A4 width, height to fit
+      const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`, id = pageIds[i];
+      obj(id, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`));
+      obj(id + 1, () => { push(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n`); push(bin); push("\nendstream"); });
+      obj(id + 2, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    });
+    const total = 3 + n * 3, xref = len;
+    let table = `xref\n0 ${total}\n0000000000 65535 f \n`;
+    for (let k = 1; k < total; k++) table += String(offsets[k]).padStart(10, "0") + " 00000 n \n";
+    push(table);
+    push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts, { type: "application/pdf" });
   }
 
@@ -480,6 +747,7 @@
   }
 
   $("#reviewed").textContent = D.reviewed;
+  applyProfile();
   renderNav();
   render();
 })();
