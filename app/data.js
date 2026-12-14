@@ -39,6 +39,8 @@ window.AI_MAP = {
     "auth:supabase-auth": ["~10M Supabase developers", "22/08/26", "https://dealroom.co/news/146355-cash-doesn-t-equal-success-how-supabase-rode-three-waves-of-ai-to-10m-de"],
     "payments:stripe": ["$1.9T total payment volume in 2025", "24/02/26", "https://stripe.com/newsroom/news/stripe-2025-update"],
     "voice:elevenlabs": ["$500M annual recurring revenue", "05/05/26", "https://techcrunch.com/2026/05/05/elevenlabs-lists-blackrock-jamie-foxx-and-eva-longoria-as-new-investors/"],
+    "design:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
+    "productivity:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
     "productivity:notion-ai": ["100M users", "03/09/24", "https://notion.com/blog/100-million-of-you"],
     "legal:harvey": ["$190M annual recurring revenue", "08/01/26", "https://www.artificiallawyer.com/2026/01/08/harvey-hits-190m-arr-building-memory-personalisation/"],
     "healthcare:abridge": ["In use at 300+ health systems", "18/08/26", "https://hlth.com/insights/news/abridge-expands-clinical-intelligence-ai-across-300-health-systems"]
@@ -110,6 +112,8 @@ window.AI_MAP = {
       ["Canva", "canva.com", "Easy design for social, docs and presentations, with Magic Studio AI."],
       ["Figma", "figma.com", "Collaborative interface design with built-in AI features."],
       ["Miro", "miro.com", "Whiteboard for brainstorming and planning with AI."],
+      ["Gamma", "gamma.app", "Generate presentations, docs and websites from a prompt."],
+      ["Paper", "paper.design", "Design canvas built on HTML/CSS that syncs with code and works with AI agents."],
       ["Framer", "framer.com", "Design and publish responsive websites, with AI site generation."],
       ["Webflow", "webflow.com", "Visual website builder and CMS with AI assistance."],
       ["Google Stitch", "stitch.withgoogle.com", "Generates UI designs and front-end code from prompts or sketches."],
