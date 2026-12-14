@@ -173,3 +173,4 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .cat-title { flex: 1; min-width: 0; line-height: 1.3; }
 .badge-row { margin: 5px 0 0 24px; }
 .badge-row .tag { display: inline-block; }
+.cat > .why { margin-left: 24px; }
