@@ -977,13 +977,13 @@ ${FORMAT}`;
       const cats = D.categories.filter((c) => c.group === g.id);
       return `<section class="ov-group"><h3>${esc(g.name)}</h3><p class="muted small">${esc(g.blurb)}</p>
         <ul>${cats.map((c) => { const n = tools.filter((t) => t.cat === c.id).length;
-          return `<li><button class="ov-cat ${c.essential === true ? "ess" : ""}" data-act="ov-goto" data-id="${c.id}" title="${esc(c.why)}">
+          return `<li><button class="ov-cat ${c.essential === true ? "ess" : "opt"}" data-act="ov-goto" data-id="${c.id}" title="${esc(c.why)}">
             ${c.essential === true ? `<span class="ov-star" aria-label="AI launch essential">★</span>` : `<span class="ov-dot" aria-hidden="true"></span>`}
             <span class="ov-name">${esc(c.name)}</span><span class="ov-n">${n}</span></button></li>`; }).join("")}</ul></section>`;
     }).join("");
     open(`<div class="ov-head"><h2>StackHaven overview</h2>
         <p class="muted">${D.groups.length} sections · ${D.categories.length} categories · ${tools.length} tools · ${ess.length} AI launch essentials</p>
-        <div class="ov-legend"><div><span class="ov-cat ess sample"><span class="ov-star">★</span><span class="ov-name">AI launch essential</span></span><span>Needed for a safe, AI-centric launch. Counted in your readiness score.</span></div><div><span class="ov-cat sample"><span class="ov-dot"></span><span class="ov-name">Optional</span></span><span>Useful depending on your product. Numbers show how many tools each category lists. Click a category to jump to it.</span></div></div></div>
+        <div class="ov-legend"><div><span class="ov-cat ess sample"><span class="ov-star">★</span><span class="ov-name">AI launch essential</span></span><span>Needed for a safe, AI-centric launch. Counted in your readiness score.</span></div><div><span class="ov-cat opt sample"><span class="ov-dot"></span><span class="ov-name">Optional</span></span><span>Useful depending on your product. Numbers show how many tools each category lists. Click a category to jump to it.</span></div></div></div>
       <div class="ov-grid">${groups}</div>`);
   }
 
