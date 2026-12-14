@@ -34,7 +34,11 @@
     const text = s.figure
       ? `<span class="stat">Usage: ${esc(s.figure)} · ${esc(s.date || "date unknown")}</span>`
       : `<span class="stat none-stat">Usage: no public figure · checked ${esc(s.checked)}</span>`;
-    return `<span class="stat-line">${text}<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure${s.checked ? " (last checked " + esc(s.checked) + ")" : ""}" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button></span>`;
+    return `<span class="stat-line">${text}</span>`;
+  }
+  function refreshBtn(t) {
+    const s = getStat(t.id), busy = refreshing.has(t.id);
+    return `<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure${s.checked ? " (last checked " + esc(s.checked) + ")" : ""}" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button>`;
   }
 
   // Refresh: ask Claude (with web search) for the newest published figure when the page can;
@@ -134,7 +138,10 @@
         <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></span>
       </button>
       <div class="row-stat">${statLine(t)}${notes[t.id] ? `<span class="note">${esc(notes[t.id])}</span>` : ""}</div>
-      <button class="use ${using ? "on" : ""}" data-act="stack" data-id="${esc(t.id)}" aria-pressed="${using}">${using ? "✓ Using" : "Use"}</button>
+      <div class="row-actions">
+        <button class="use ${using ? "on" : ""}" data-act="stack" data-id="${esc(t.id)}" aria-pressed="${using}">${using ? "✓ Using" : "Use"}</button>
+        ${refreshBtn(t)}
+      </div>
     </li>`;
   }
 
