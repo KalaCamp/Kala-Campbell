@@ -969,6 +969,24 @@ ${FORMAT}`;
     });
   }
 
+  // ---- Overview: every section and category at a glance, AI launch essentials marked ----
+  function showOverview() {
+    view = null;
+    const ess = D.categories.filter((c) => c.essential === true);
+    const groups = D.groups.map((g) => {
+      const cats = D.categories.filter((c) => c.group === g.id);
+      return `<section class="ov-group"><h3>${esc(g.name)}</h3><p class="muted small">${esc(g.blurb)}</p>
+        <ul>${cats.map((c) => { const n = tools.filter((t) => t.cat === c.id).length;
+          return `<li><button class="ov-cat ${c.essential === true ? "ess" : ""}" data-act="ov-goto" data-id="${c.id}" title="${esc(c.why)}">
+            ${c.essential === true ? `<span class="ov-star" aria-label="AI launch essential">★</span>` : `<span class="ov-dot" aria-hidden="true"></span>`}
+            <span class="ov-name">${esc(c.name)}</span><span class="ov-n">${n}</span></button></li>`; }).join("")}</ul></section>`;
+    }).join("");
+    open(`<div class="ov-head"><h2>StackHaven overview</h2>
+        <p class="muted">${D.groups.length} sections · ${D.categories.length} categories · ${tools.length} tools · ${ess.length} AI launch essentials</p>
+        <div class="ov-legend"><div><span class="ov-cat ess sample"><span class="ov-star">★</span><span class="ov-name">AI launch essential</span></span><span>Needed for a safe, AI-centric launch. Counted in your readiness score.</span></div><div><span class="ov-cat sample"><span class="ov-dot"></span><span class="ov-name">Optional</span></span><span>Useful depending on your product. Numbers show how many tools each category lists. Click a category to jump to it.</span></div></div></div>
+      <div class="ov-grid">${groups}</div>`);
+  }
+
   let toastTimer;
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500); }
 
@@ -977,6 +995,12 @@ ${FORMAT}`;
       case "dash-tab": confirmDelete = null; renamingId = null; acctMsg = ""; showDashboard(id); return true;
       case "dash-back": showDashboard("maps"); return true;
       case "new-stack": showNewStack(); return true;
+      case "ov-goto": {
+        dlg.close(); activeGroup = "all"; $("#groupSelect").value = "all"; $("#essentials").checked = false; $("#search").value = ""; render();
+        const sec = document.getElementById("cat-" + id);
+        if (sec) { sec.scrollIntoView({ behavior: "smooth", block: "start" }); sec.classList.add("flash"); setTimeout(() => sec.classList.remove("flash"), 1600); }
+        return true;
+      }
       case "refresh-now": autoRefresh(true); return true;
       case "ask-claude": showAdvisor(activeMap().id); return true;
       case "advisor-recheck": { const m = mapById(id); if (m && !advising) runAdvisor(m); return true; }
@@ -1065,6 +1089,7 @@ ${FORMAT}`;
   $("#stackTitle").addEventListener("click", showStack);
   $("#dashBtn").addEventListener("click", () => { renamingId = null; confirmDelete = null; showDashboard("maps"); });
   $("#newStackBtn").addEventListener("click", showNewStack);
+  $("#brandBtn").addEventListener("click", showOverview);
   $("#readyScore").addEventListener("click", showStack);
   $("#compareBtn").addEventListener("click", showCompare);
   $("#clearCompare").addEventListener("click", () => { compare = []; render(); });
