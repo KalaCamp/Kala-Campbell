@@ -978,7 +978,16 @@ ${FORMAT}`;
       case "map-open": openMap(id); showStack(); return true;
       case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
       case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
-      case "map-dup": { const m = mapById(id); if (m) newMap(uniqueName(m.name + " copy"), m.tools); showDashboard("maps"); return true; }
+      case "map-dup": {
+        const m = mapById(id);
+        if (m) {
+          // "Name (Copy)", then "Name (Copy 2)", "Name (Copy 3)"…
+          const base = m.name.replace(/\s*\(Copy(?: \d+)?\)$/, "").slice(0, 70), taken = (n) => live().some((x) => x.name.toLowerCase() === n.toLowerCase());
+          let name = `${base} (Copy)`, i = 2; while (taken(name)) name = `${base} (Copy ${i++})`;
+          const c = newMap(name, m.tools); c.brief = m.brief || ""; touch(c); toast(`Duplicated as “${name}”.`);
+        }
+        showDashboard("maps", true); return true;
+      }
       case "map-download": downloadMap(id, el); return true;
       case "map-delete": {
         const m = mapById(id); if (!m || m.isDefault) return true;
