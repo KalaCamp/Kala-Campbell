@@ -274,7 +274,7 @@
       <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.${usesAI() ? " Includes AI guardrails and evals, because your stack calls an AI model." : ""}</p>
       <div class="meter"><div style="width:${pct}%"></div></div>
       <ul class="stack-list">${rows}</ul>
-      <div class="actions">
+      <div class="actions end">
         <button class="btn soft" data-act="copy">Copy as text</button>
         ${stack.size ? `<button class="btn ghost soft" data-act="clearstack">Clear stack</button>` : ""}
         <button class="btn primary" data-act="infographic">Infographic</button>

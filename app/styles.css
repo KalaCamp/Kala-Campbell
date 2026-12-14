@@ -179,3 +179,4 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .btn.soft:hover { background: #efe9ff; border-color: #c4b5fd; color: #3b2a7a; }
 .tag.ai { color: #7c3aed; }
 .tag.ai.ok { color: var(--ok); }
+.actions.end { justify-content: flex-end; }
