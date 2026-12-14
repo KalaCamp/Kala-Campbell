@@ -57,7 +57,7 @@
     refreshing.add(id); render(); rerenderDialog(id);
     try {
       const cur = getStat(id);
-      const prompt = `Find the most recent usage figure that ${t.name} (${t.domain}; ${t.desc}) or a reputable news outlet has published: for example active users, customers, queries, or annual recurring revenue. ` +
+      const prompt = `Find the most recent usage figure that ${t.name} (${t.domain}; ${t.desc}) or a reputable news outlet has published: Prefer the total number of users (active users, customers or developers); only if no user count exists, give another figure such as annual recurring revenue. ` +
         `Today is ${today()} (DD/MM/YY). The figure we have now is: ${cur.figure ? cur.figure + ", published " + cur.date : "none"}. ` +
         `Only use a figure you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as DD/MM/YY or null, "url": the https source URL or null}.`;
       const r = await sample.json(prompt, { webSearch: true });
@@ -148,7 +148,7 @@
   const LIMIT = 5;
 
   // Turn a usage figure into something sortable: its first number (K/M/B/T) and what it counts.
-  // People (users, developers, customers) rank above revenue, and revenue above other counts
+  // Lists are prioritized by total users: people (users, developers, customers) rank above revenue, and revenue above other counts
   // (queries, tokens, sites), because the units can't be compared directly.
   function usageScore(t) {
     const f = getStat(t.id).figure;
@@ -202,14 +202,14 @@
     }
     $("#map").innerHTML = html;
     $("#empty").hidden = shown > 0;
-    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists rank tools with a published usage figure first (highest first; user counts above revenue), then the rest by estimated adoption.`;
+    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists rank by total users where published (highest first), then other published figures such as revenue, then the rest by estimated adoption.`;
     $("#stackCount").textContent = stack.size;
     renderTray();
   }
 
   function renderNav() {
-    const chips = [{ id: "all", name: "All" }, ...D.groups.map((g) => ({ id: g.id, name: g.name.replace(/^\d+\.\s*/, "") }))];
-    $("#groupNav").innerHTML = chips.map((c) => `<button class="chip ${c.id === activeGroup ? "on" : ""}" data-group="${c.id}">${esc(c.name)}</button>`).join("");
+    const opts = [{ id: "all", name: "All" }, ...D.groups.map((g) => ({ id: g.id, name: g.name.replace(/^\d+\.\s*/, "") }))];
+    $("#groupSelect").innerHTML = opts.map((c) => `<option value="${c.id}"${c.id === activeGroup ? " selected" : ""}>${esc(c.name)}</option>`).join("");
   }
 
   // ---- Dialog ----
@@ -300,9 +300,8 @@
 
   // ---- Events ----
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-act], [data-open], .chip");
+    const el = e.target.closest("[data-act], [data-open]");
     if (!el) return;
-    if (el.classList.contains("chip")) { activeGroup = el.dataset.group; renderNav(); render(); return; }
     if (el.dataset.open) {
       if (e.shiftKey || e.metaKey) { toggleCompare(el.dataset.open); render(); return; }
       showTool(el.dataset.open); return;
@@ -325,6 +324,7 @@
     }
   });
   $("#search").addEventListener("input", render);
+  $("#groupSelect").addEventListener("change", (e) => { activeGroup = e.target.value; render(); window.scrollTo(0, 0); });
   $("#essentials").addEventListener("change", render);
   $("#stackBtn").addEventListener("click", showStack);
   $("#compareBtn").addEventListener("click", showCompare);

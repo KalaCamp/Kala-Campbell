@@ -15,10 +15,14 @@
     </div>
     <div class="controls">
       <input id="search" type="search" placeholder="Search tools, e.g. note taker, HIPAA, Claude" aria-label="Search tools" />
-      <label class="toggle"><input id="essentials" type="checkbox" /> Launch essentials only</label>
       <button id="stackBtn" class="btn">My stack <span id="stackCount" class="pill">0</span></button>
     </div>
-    <nav id="groupNav" class="chips" aria-label="Filter by stage"></nav>
+    <div class="controls second">
+      <label class="select-wrap"><span class="sr">Show stage</span>
+        <select id="groupSelect" aria-label="Show stage"></select>
+      </label>
+      <label class="toggle"><input id="essentials" type="checkbox" /> Launch essentials only</label>
+    </div>
   </header>
 
   <main id="map" class="map"></main>

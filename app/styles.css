@@ -30,6 +30,12 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .btn.ghost { background: transparent; }
 .pill { display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; margin-left: 4px; }
 
+.controls.second { margin-top: 10px; }
+.select-wrap { position: relative; display: inline-flex; }
+#groupSelect { appearance: none; -webkit-appearance: none; padding: 9px 36px 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; min-width: 220px; }
+#groupSelect:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.select-wrap::after { content: ""; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .chip { border: 1px solid var(--line); background: var(--card); color: var(--muted); padding: 5px 11px; border-radius: 999px; font-size: 13px; cursor: pointer; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -159,3 +165,4 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .chev.open svg { transform: rotate(90deg); }
 .chev-space { width: 18px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .chev svg { transition: none; } }
+.tray[hidden] { display: none; }
