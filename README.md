@@ -15,7 +15,8 @@ A clickable visual map of the logos of companies that offer AI tools and integra
   6. Create content (image, video, voice and music)
   7. Work smarter (note takers, docs and productivity, BI, HR)
   8. Industry solutions (finance, healthcare, retail, legal, insurance, education, real estate, industrial and public sector, agriculture)
-- Click a logo for what it does, why the category matters, a link to the vendor, and alternatives.
+- Each category is a ranked list (most widely used first, an editorial estimate) with icon, name and description; a "What I'm using" box above each list shows your picks or "No solution selected"
+- Click a tool for what it does, why the category matters, a link to the vendor, and alternatives.
 - Shift-click (or use "+ Compare") to compare up to 4 tools side by side, e.g. Claude Code vs Base44 vs Figma Make vs Codex.
 - "My stack" saves your picks in the browser and shows launch readiness across the 10 essential categories. Copy it out as text.
 - Search across names, descriptions and categories (try "HIPAA", "note taker", "KYC").

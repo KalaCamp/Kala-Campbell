@@ -63,8 +63,24 @@
 
   function tile(t) {
     const cls = ["tile", stack.has(t.id) ? "picked" : "", compare.includes(t.id) ? "comparing" : ""].join(" ");
-    return `<button class="${cls}" data-id="${esc(t.id)}" title="${esc(t.name + ": " + t.desc)}">${logo(t)}<span class="name">${esc(t.name)}</span></button>`;
+    return `<button class="${cls}" data-open="${esc(t.id)}" title="${esc(t.name + ": " + t.desc)}">${logo(t)}<span class="name">${esc(t.name)}</span></button>`;
   }
+
+  // One list row: icon on the left, name and what it does on the right, and a Use toggle.
+  function row(t, rank) {
+    const using = stack.has(t.id);
+    const cls = ["row", using ? "using" : "", compare.includes(t.id) ? "comparing" : ""].join(" ");
+    return `<li class="${cls}">
+      <button class="row-main" data-open="${esc(t.id)}" title="Open details (shift-click to compare)">
+        <span class="rank">${rank}</span>${logo(t)}
+        <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></span>
+      </button>
+      <button class="use ${using ? "on" : ""}" data-act="stack" data-id="${esc(t.id)}" aria-pressed="${using}">${using ? "✓ Using" : "Use"}</button>
+    </li>`;
+  }
+
+  const LIMIT = 6;
+  const expanded = new Set();
 
   function render() {
     const q = $("#search").value.trim().toLowerCase();
@@ -75,18 +91,31 @@
       let cats = "";
       for (const c of D.categories.filter((c) => c.group === g.id)) {
         if (essentialsOnly && !c.essential) continue;
-        const list = tools.filter((t) => t.cat === c.id && matches(t, q));
+        const all = tools.filter((t) => t.cat === c.id);
+        const list = all.filter((t) => matches(t, q));
         if (!list.length) continue;
         shown += list.length;
-        const covered = list.some((t) => stack.has(t.id)) || tools.some((t) => t.cat === c.id && stack.has(t.id));
-        const tag = c.essential ? `<span class="tag ${covered ? "ok" : ""}">${covered ? "✓ in stack" : "Launch essential"}</span>` : "";
-        cats += `<section class="cat" id="cat-${c.id}"><h3>${esc(c.name)} ${tag}</h3><p class="why">${esc(c.why)}</p><div class="logos">${list.map(tile).join("")}</div></section>`;
+        const mine = all.filter((t) => stack.has(t.id));
+        const tag = c.essential ? `<span class="tag ${mine.length ? "ok" : ""}">${mine.length ? "✓ Covered" : "Launch essential"}</span>` : "";
+        const using = mine.length
+          ? mine.map((t) => `<button class="mine" data-open="${esc(t.id)}">${logo(t)}${esc(t.name)}</button>`).join("")
+          : `<span class="none">No solution selected</span>`;
+        const open = q || expanded.has(c.id);
+        const visible = open ? list : list.slice(0, LIMIT);
+        const more = list.length > LIMIT && !q
+          ? `<button class="more" data-act="more" data-id="${c.id}">${open ? "Show top " + LIMIT : "Show all " + list.length}</button>` : "";
+        cats += `<section class="cat" id="cat-${c.id}">
+          <h3>${esc(c.name)} ${tag}</h3><p class="why">${esc(c.why)}</p>
+          <hr class="keyline">
+          <div class="using-box"><span class="label">What I'm using</span><div class="mine-list">${using}</div></div>
+          <ol class="list">${visible.map((t) => row(t, all.indexOf(t) + 1)).join("")}</ol>${more}
+        </section>`;
       }
       if (cats) html += `<section class="group"><h2>${esc(g.name)}</h2><p>${esc(g.blurb)}</p><div class="cats">${cats}</div></section>`;
     }
     $("#map").innerHTML = html;
     $("#empty").hidden = shown > 0;
-    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories.`;
+    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists are ranked by estimated adoption, most used first.`;
     $("#stackCount").textContent = stack.size;
     renderTray();
   }
@@ -178,12 +207,12 @@
 
   // ---- Events ----
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-act], .tile, .chip");
+    const el = e.target.closest("[data-act], [data-open], .chip");
     if (!el) return;
     if (el.classList.contains("chip")) { activeGroup = el.dataset.group; renderNav(); render(); return; }
-    if (el.classList.contains("tile")) {
-      if (e.shiftKey || e.metaKey) { toggleCompare(el.dataset.id); render(); return; }
-      showTool(el.dataset.id); return;
+    if (el.dataset.open) {
+      if (e.shiftKey || e.metaKey) { toggleCompare(el.dataset.open); render(); return; }
+      showTool(el.dataset.open); return;
     }
     const id = el.dataset.id;
     switch (el.dataset.act) {
@@ -192,6 +221,7 @@
         if (dlg.open) ($("#dlgBody table") ? showCompare() : showTool(id));
         break;
       case "compare": toggleCompare(id); render(); showTool(id); break;
+      case "more": expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); break;
       case "uncompare": toggleCompare(id); render(); break;
       case "copy":
         navigator.clipboard.writeText(stackText()).then(() => { el.textContent = "Copied ✓"; }, () => { el.textContent = "Copy failed"; });
