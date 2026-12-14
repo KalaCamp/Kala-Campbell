@@ -1,4 +1,4 @@
-# AI Tool Map
+# StackHaven (AI Tool Map)
 
 A clickable visual map of the logos of companies that offer AI tools and integrations, organized as a launch path for bringing a product to market safely, plus vertical AI for each major industry.
 

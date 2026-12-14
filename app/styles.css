@@ -237,7 +237,6 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .score.good .ring { --c: var(--ok); }
 .score.mid .ring { --c: #ca8a04; }
 .score.low .ring { --c: var(--warn); }
-#stackName { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 
 /* Stack header, switcher, toast, sign-in */
 .stack-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-right: 30px; }
@@ -322,3 +321,14 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .profile .full-row { grid-column: 1 / -1; }
 .profile .full-row select { max-width: 360px; }
 .profile .hint { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+
+/* StackHaven brand bar */
+.brandbar { background: #8b5cf6; padding: 10px 24px; position: relative; z-index: 11; }
+.brandname { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 21px; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 1px 1px rgba(46, 16, 101, .35); }
+.brandname .mark { flex: none; filter: drop-shadow(0 1px 1px rgba(46, 16, 101, .3)); }
+.brandname:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
+.stack-title { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; letter-spacing: inherit; }
+.stack-title:hover { color: var(--accent); }
+#stackName { max-width: min(60vw, 620px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+.count-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .brandbar { padding: 8px 14px; } }

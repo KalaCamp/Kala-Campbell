@@ -213,7 +213,7 @@
     $("#map").innerHTML = html;
     $("#empty").hidden = shown > 0;
     $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists rank by total users where published (highest first), then other published figures such as revenue, then the rest by estimated adoption.`;
-    $("#stackCount").textContent = stack.size;
+    $("#stackCount").textContent = `${stack.size} tool${stack.size === 1 ? "" : "s"}`;
     renderHeader();
     renderTray();
   }
@@ -388,7 +388,7 @@
     el.innerHTML = `<span class="ring" style="--p:${r.pct}"></span><span><strong>${r.pct}%</strong> AI launch ready</span>`;
     el.title = `${m.name}: ${r.covered} of ${r.total} AI launch essentials covered`;
     el.className = "score " + (r.pct >= 80 ? "good" : r.pct >= 40 ? "mid" : "low");
-    $("#stackName").textContent = m.name;
+    $("#stackName").textContent = m.name; document.title = `${m.name} · StackHaven`;
     const n = profile.name.trim(), av = $("#avatar");
     av.textContent = validPhoto(profile.photo) ? "" : n ? initials(n) : (cloud.user && cloud.user.email ? cloud.user.email[0].toUpperCase() : "?");
     av.setAttribute("style", avatarStyle(n));
@@ -515,7 +515,7 @@
 
   function accountPanel() {
     if (!cloud.configured) return `<div class="data-box first"><h4>Sign-in isn't switched on yet</h4>
-      <p class="muted">This copy of AI Tool Map has no account server connected, so your Stack Maps and profile are saved in this browser only. Once it's connected to Supabase you can sign in here and your maps sync to every device.</p></div>`;
+      <p class="muted">This copy of StackHaven has no account server connected, so your Stack Maps and profile are saved in this browser only. Once it's connected to Supabase you can sign in here and your maps sync to every device.</p></div>`;
     const msg = acctMsg ? `<p class="acct-msg">${esc(acctMsg)}</p>` : "";
     if (cloud.user && authMode === "newpass") return `<form class="auth" data-form="newpass"><h4>Choose a new password</h4>
       <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -665,7 +665,7 @@
       y += Math.max(1, picked.length) * LH + 22;
     }
     g.fillStyle = "#9aa0ad"; g.font = `400 14px ${FONT}`;
-    g.fillText("Orange rows are launch-essential categories with no tool chosen yet. Made with AI Tool Map.", PAD, H - PAD + 10);
+    g.fillText("Orange rows are launch-essential categories with no tool chosen yet. Made with StackHaven.", PAD, H - PAD + 10);
     return cv;
   }
 
@@ -741,7 +741,7 @@
       persist(); scheduleSync();
       if (d.profile && typeof d.profile === "object") { const { email, dirty: _d, ...p } = d.profile; profile = { ...profile, ...p, updated: nowISO(), dirty: true }; keep(PROFILE_STORE, profile); applyTheme(); }
       renderHeader(); showDashboard("account"); $("#dataNote").textContent = `Imported ${added.length} map${added.length === 1 ? "" : "s"} and your profile.`;
-    }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't an AI Tool Map backup."; });
+    }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't a StackHaven backup."; });
   });
 
   // ---- Automatic data refresh: re-checks usage figures on the schedule chosen in Profile settings ----
@@ -1053,7 +1053,7 @@ ${FORMAT}`;
   $("#search").addEventListener("input", render);
   $("#groupSelect").addEventListener("change", (e) => { activeGroup = e.target.value; render(); window.scrollTo(0, 0); });
   $("#essentials").addEventListener("change", render);
-  $("#stackBtn").addEventListener("click", showStack);
+  $("#stackTitle").addEventListener("click", showStack);
   $("#dashBtn").addEventListener("click", () => { renamingId = null; confirmDelete = null; showDashboard("maps"); });
   $("#newStackBtn").addEventListener("click", showNewStack);
   $("#readyScore").addEventListener("click", showStack);
@@ -1136,7 +1136,7 @@ ${FORMAT}`;
       y += h + GAP + 22;
     }
     g.fillStyle = "#9aa0ad"; g.font = `400 14px ${FONT}`;
-    g.fillText("Dashed boxes are launch-essential categories with no tool chosen yet. Made with AI Tool Map.", PAD, H - PAD + 10);
+    g.fillText("Dashed boxes are launch-essential categories with no tool chosen yet. Made with StackHaven.", PAD, H - PAD + 10);
     return cv;
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
