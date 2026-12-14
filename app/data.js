@@ -48,7 +48,6 @@ window.AI_MAP = {
   },
 
   // essential: true marks categories most products need covered before a safe public launch.
-  // essential: "ai" marks categories that become essential once the stack includes a model API or agent framework.
   categories: [
     { id: "assistants",  group: "design", name: "AI assistants & research", why: "General-purpose chat assistants for research, writing and planning." },
     { id: "design",      group: "design", name: "Design, prototyping & sites", why: "Turn ideas into screens, prototypes and marketing sites." },
@@ -67,10 +66,10 @@ window.AI_MAP = {
     { id: "payments",    group: "launch", name: "Payments, billing & tax", essential: true, why: "Take money, run subscriptions and usage billing, and handle sales tax." },
     { id: "messaging",   group: "launch", name: "Transactional email & SMS", essential: true, why: "Sign-up confirmations, password resets, receipts and alerts. Almost every app sends these." },
     { id: "security",    group: "launch", name: "Security & secrets", essential: true, why: "Scan code and dependencies, protect secrets, and block attacks and abuse." },
-    { id: "guardrails",  group: "launch", name: "AI guardrails", essential: "ai", why: "Defend against prompt injection, jailbreaks and data leaks in anything that calls an AI model." },
+    { id: "guardrails",  group: "launch", name: "AI guardrails", essential: true, why: "Defend against prompt injection, jailbreaks and data leaks in anything that calls an AI model." },
     { id: "compliance",  group: "launch", name: "Compliance, privacy & AI governance", essential: true, why: "SOC 2, HIPAA, GDPR, cookie consent and AI risk programs that customers and regulators expect." },
     { id: "testing",     group: "launch", name: "Testing, QA & code review", essential: true, why: "Catch bugs before users do: end-to-end tests, AI code review and visual checks." },
-    { id: "evals",       group: "launch", name: "AI evals & output quality", essential: "ai", why: "Measure whether your AI's answers are accurate, safe and on-brand before and after every change." },
+    { id: "evals",       group: "launch", name: "AI evals & output quality", essential: true, why: "Measure whether your AI's answers are accurate, safe and on-brand before and after every change." },
     { id: "devops",      group: "launch", name: "Source control & CI/CD", essential: true, why: "Every change is reviewed, tested and deployed the same way, with history you can roll back." },
     { id: "hosting",     group: "launch", name: "Hosting & deployment", essential: true, why: "Put the app on the internet with HTTPS, scaling and a CDN." },
     { id: "storage",     group: "launch", name: "File storage & backups", essential: true, why: "Store user uploads, and keep database backups you have actually tested restoring." },

@@ -79,21 +79,19 @@
   function rerenderDialog(id) { if (dlg.open && openToolId === id) showTool(id); }
 
   // ---- State ----
-  const STORE = "ai-tool-map-stack-v1";
+  const STORE = "ai-tool-map-stack-v1"; // the single stack from before Stack Maps; read once to migrate
   let stack = new Set();
   // Tools that moved category keep their place in saved stacks.
   const MOVED = { "security:lakera": "guardrails:lakera", "security:promptfoo": "evals:promptfoo", "security:hiddenlayer": "guardrails:hiddenlayer",
     "security:palo-alto-prisma-airs": "guardrails:palo-alto-prisma-airs", "observe:langsmith": "evals:langsmith", "observe:langfuse": "evals:langfuse",
     "observe:braintrust": "evals:braintrust", "observe:arize": "evals:arize", "observe:weights-biases": "evals:weights-biases", "observe:galileo": "evals:galileo" };
-  try { stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").map((id) => MOVED[id] || id).filter((id) => toolById[id])); } catch (e) { /* storage unavailable */ }
   let compare = [];
   const currentStack = () => stack;
-  // AI guardrails and evals become essential once the stack calls a model (a model API or agent framework is picked).
+  // Readiness counts every category marked essential, AI guardrails and evals included.
   const usesAI = (s = stack) => tools.some((t) => (t.cat === "models" || t.cat === "agents") && s.has(t.id));
   const isEssential = (c, s = stack) => c.essential === true || (c.essential === "ai" && usesAI(s));
   const essentialList = (s = stack) => D.categories.filter((c) => isEssential(c, s));
   let activeGroup = "all";
-  const saveStack = () => { try { localStorage.setItem(STORE, JSON.stringify([...stack])); } catch (e) { /* storage unavailable */ } };
 
   // ---- Logos: company favicon, falling back to a colored monogram ----
   const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -214,6 +212,7 @@
     $("#empty").hidden = shown > 0;
     $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists rank by total users where published (highest first), then other published figures such as revenue, then the rest by estimated adoption.`;
     $("#stackCount").textContent = stack.size;
+    renderHeader();
     renderTray();
   }
 
@@ -227,6 +226,7 @@
   function open(html) { $("#dlgBody").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 
   function showTool(id) {
+    view = null;
     openToolId = id;
     const t = toolById[id], c = catById[t.cat], g = groupById[c.group];
     const alts = tools.filter((x) => x.cat === t.cat && x.id !== t.id);
@@ -247,6 +247,7 @@
   }
 
   function showCompare() {
+    view = null;
     const list = compare.map((id) => toolById[id]);
     const row = (label, f) => `<tr><th>${label}</th>${list.map((t) => `<td>${f(t)}</td>`).join("")}</tr>`;
     open(`<h2>Compare</h2>
@@ -262,29 +263,30 @@
   }
 
   function showStack() {
-    const essentials = essentialList();
-    const covered = essentials.filter((c) => tools.some((t) => t.cat === c.id && stack.has(t.id)));
-    const pct = Math.round((covered.length / essentials.length) * 100);
+    view = "stack";
+    const m = activeMap(), r = readiness(stack);
     const chip = (t) => `<span class="stack-tool">${logo(t)}${esc(t.name)}</span>`;
     const rows = D.categories.map((c) => {
       const picked = tools.filter((t) => t.cat === c.id && stack.has(t.id));
       if (!picked.length && !isEssential(c)) return "";
       return `<li><span class="cat-name">${esc(c.name)}</span><span class="tools">${picked.length ? picked.map(chip).join("") : `<span class="missing">Not chosen yet · <a href="#cat-${c.id}" data-act="goto">browse</a></span>`}</span></li>`;
     }).join("");
-    open(`<h2>My stack</h2>
-      ${stackSaveBar()}
-      <p>Launch readiness: <strong>${covered.length} of ${essentials.length}</strong> essential categories covered.${usesAI() ? " Includes AI guardrails and evals, because your stack calls an AI model." : ""}</p>
-      <div class="meter"><div style="width:${pct}%"></div></div>
+    const others = live();
+    open(`<div class="stack-head"><h2>${esc(m.name)}</h2>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}
+        <span class="stack-switch">${others.length > 1 ? `<label class="select-wrap sm"><span class="sr">Switch stack</span><select id="stackSwitch" aria-label="Switch stack">${others.map((o) => `<option value="${esc(o.id)}" ${o.id === m.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>` : ""}
+        <button class="btn soft sm" data-act="new-stack">+ New stack</button></span></div>
+      <p>AI launch readiness: <strong>${r.pct}%</strong> · ${r.covered} of ${r.total} essential categories covered, AI guardrails and evals included.</p>
+      <div class="meter"><div style="width:${r.pct}%"></div></div>
       <ul class="stack-list">${rows}</ul>
       <div class="actions end">
         <button class="btn soft" data-act="copy">Copy as text</button>
         ${stack.size ? `<button class="btn ghost soft" data-act="clearstack">Clear stack</button>` : ""}
         <button class="btn primary" data-act="infographic">Infographic</button>
       </div>
-      <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only. Your saved Stack Maps are in the <button class="linkish inline" data-act="dash-back">Dashboard</button>.</p>`);
+      <p class="why" style="color:var(--muted);font-size:12px">Saved automatically to your <button class="linkish inline" data-act="dash-back">Stack Map archive</button>${cloud.user ? " and synced to your account" : cloud.configured ? ". <button class='linkish inline' data-act='dash-tab' data-id='account'>Sign in</button> to sync across devices" : " in this browser"}.</p>`);
   }
 
-  function stackText(s = stack, title = "My AI tool stack") {
+  function stackText(s = stack, title = activeMap().name) {
     const lines = [title, ""];
     for (const c of D.categories) {
       const picked = tools.filter((t) => t.cat === c.id && s.has(t.id));
@@ -310,145 +312,314 @@
     else { if (compare.length >= 4) compare.shift(); compare.push(id); }
   }
 
-  // ---- Account: profile and the Stack Map archive (kept in this browser) ----
-  const PROFILE_STORE = "ai-tool-map-profile-v1", MAPS_STORE = "ai-tool-map-maps-v1", EDIT_STORE = "ai-tool-map-editing-v1";
-  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  // ---- Account: Stack Maps (each autosaved), profile, and Supabase sign-in + sync ----
+  // Everything is kept in this browser; when signed in, changes also sync to the account so every device sees them.
+  const PROFILE_STORE = "ai-tool-map-profile-v1", MAPS_STORE = "ai-tool-map-maps-v2", OLD_MAPS_STORE = "ai-tool-map-maps-v1",
+    ACTIVE_STORE = "ai-tool-map-active-v1", DIRTY_STORE = "ai-tool-map-dirty-v1", OLD_EDIT_STORE = "ai-tool-map-editing-v1";
+  const cloud = window.AIMapCloud || { configured: false, user: null };
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
-  let profile = { name: "", email: "", company: "", role: "", industry: "", theme: "system", ...load(PROFILE_STORE, {}) };
-  let maps = (load(MAPS_STORE, []) || []).map((m) => ({ ...m, tools: m.tools.map((id) => MOVED[id] || id).filter((id) => toolById[id]) }));
-  let editingId = load(EDIT_STORE, null);
-  if (editingId && !maps.some((m) => m.id === editingId)) editingId = null;
-  let dashTab = "maps", pending = null, renamingId = null, confirmDelete = null, viewing = null;
-  const saveMaps = () => keep(MAPS_STORE, maps);
-  const setEditing = (id) => { editingId = id; keep(EDIT_STORE, id); };
+  const drop = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
+  const nowISO = () => new Date().toISOString();
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+  const cleanTools = (list) => [...new Set((list || []).map((id) => MOVED[id] || id).filter((id) => toolById[id]))];
+  const BLANK_PROFILE = { name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
+
+  let profile = { ...BLANK_PROFILE, ...load(PROFILE_STORE, {}) };
+  let maps = [], activeId = null, dirty = new Set();
+
+  function freshDefault(tools = []) { const t = nowISO(); return { id: uuid(), name: "My Stack", tools, isDefault: true, created: t, updated: t, deleted: false }; }
+  function loadMaps() {
+    maps = load(MAPS_STORE, null);
+    if (!Array.isArray(maps)) {
+      // First run of this version: bring over the single stack and the v1 archive.
+      const ids = {};
+      maps = (load(OLD_MAPS_STORE, []) || []).map((m) => { const id = uuid(); ids[m.id] = id; return { id, name: m.name, tools: m.tools, isDefault: false, created: m.created, updated: m.updated, deleted: false }; });
+      maps.unshift(freshDefault(load(STORE, [])));
+      const ed = load(OLD_EDIT_STORE, null);
+      activeId = (ed && ids[ed]) || maps[0].id;
+      maps.forEach((m) => dirty.add(m.id));
+    } else {
+      activeId = load(ACTIVE_STORE, null);
+      dirty = new Set(load(DIRTY_STORE, []));
+    }
+    maps.forEach((m) => { m.tools = cleanTools(m.tools); });
+    ensureDefault();
+  }
+  const live = () => maps.filter((m) => !m.deleted);
+  const defaultMap = () => live().find((m) => m.isDefault);
+  const activeMap = () => live().find((m) => m.id === activeId) || defaultMap();
+  const mapById = (id) => live().find((m) => m.id === id);
+  function ensureDefault() {
+    const defs = live().filter((m) => m.isDefault);
+    if (!defs.length) { const d = freshDefault(); maps.unshift(d); dirty.add(d.id); }
+    defs.slice(1).forEach((m) => { m.isDefault = false; if (m.name === "My Stack") m.name = "My Stack (copy)"; touch(m, true); });
+    if (!mapById(activeId)) activeId = defaultMap().id;
+  }
+  function persist() { keep(MAPS_STORE, maps); keep(ACTIVE_STORE, activeId); keep(DIRTY_STORE, [...dirty]); }
+  function touch(m, quiet) { m.updated = nowISO(); dirty.add(m.id); if (!quiet) { persist(); scheduleSync(); } }
+  function useActive() { stack = new Set(activeMap().tools); }
+  // Marking a tool saves straight into the open Stack Map.
+  function saveStack() { const m = activeMap(); m.tools = [...stack]; touch(m); }
+
+  let authEmail = "", dashTab = "maps", renamingId = null, confirmDelete = null, view = null, acctMsg = "", acctBusy = false, authMode = "signin";
   const ddmmyy = (iso) => { const d = new Date(iso); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, "0")).join("/"); };
   const fileSlug = (s) => slug(s) || "stack-map";
-  const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
-  const MY_STACK = "current"; // the live stack, always first in the archive
-  const mapById = (id) => id === MY_STACK ? { id: MY_STACK, name: "My Stack", tools: [...stack], updated: null } : maps.find((m) => m.id === id);
-  const readiness = (s) => { const e = essentialList(s); return { covered: e.filter((c) => tools.some((t) => t.cat === c.id && s.has(t.id))).length, total: e.length }; };
-  const editing = () => maps.find((m) => m.id === editingId) || null;
-  const unsaved = () => stack.size > 0 && !maps.some((m) => sameSet(new Set(m.tools), stack));
+  const readiness = (s) => { const e = essentialList(s); const covered = e.filter((c) => tools.some((t) => t.cat === c.id && s.has(t.id))).length; return { covered, total: e.length, pct: e.length ? Math.round(covered / e.length * 100) : 0 }; };
+  function uniqueName(base) {
+    let n = base, i = 2;
+    while (live().some((m) => m.name.toLowerCase() === n.toLowerCase())) n = `${base} (${i++})`;
+    return n;
+  }
+  function newMap(name, ids = []) {
+    const t = nowISO();
+    const m = { id: uuid(), name: (name || "").trim().slice(0, 80) || uniqueName("Untitled stack"), tools: [...ids], isDefault: false, created: t, updated: t, deleted: false };
+    maps.push(m); touch(m); return m;
+  }
+  function openMap(id) { if (!mapById(id)) return; activeId = id; persist(); useActive(); render(); }
 
-  function applyProfile() {
+  // ---- Header: readiness score, open stack's name, avatar + sync dot ----
+  function renderHeader() {
+    const r = readiness(stack), m = activeMap();
+    const el = $("#readyScore");
+    el.innerHTML = `<span class="ring" style="--p:${r.pct}"></span><span><strong>${r.pct}%</strong> AI launch ready</span>`;
+    el.title = `${m.name}: ${r.covered} of ${r.total} AI launch essentials covered`;
+    el.className = "score " + (r.pct >= 80 ? "good" : r.pct >= 40 ? "mid" : "low");
+    $("#stackName").textContent = m.name;
     const n = profile.name.trim();
-    $("#avatar").textContent = n ? initials(n) : "?";
+    $("#avatar").textContent = n ? initials(n) : (cloud.user && cloud.user.email ? cloud.user.email[0].toUpperCase() : "?");
     $("#avatar").style.background = n ? `hsl(${hue(n)} 55% 45%)` : "";
+    $("#dashBtn").dataset.sync = !cloud.configured || !cloud.user ? "local" : syncState;
+    $("#dashBtn").title = !cloud.user ? "Dashboard · not signed in, saved in this browser" : `Dashboard · ${cloud.user.email} · ${syncLabel()}`;
+  }
+  function applyTheme() {
     if (profile.theme === "light" || profile.theme === "dark") document.documentElement.dataset.theme = profile.theme;
     else delete document.documentElement.dataset.theme;
   }
 
-  function newMap(name, ids) {
-    const now = new Date().toISOString();
-    const m = { id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim() || "Untitled stack map", tools: [...ids], created: now, updated: now };
-    maps.unshift(m); saveMaps(); return m;
+  // ---- Sync ----
+  let syncState = "idle", syncErr = "", lastSynced = null, syncTimer = null, syncing = false;
+  const syncLabel = () => ({ idle: "synced", synced: "synced", syncing: "syncing…", offline: "offline, will sync when back online", error: "sync problem" }[syncState] || syncState);
+  function setSync(s, err = "") { syncState = s; syncErr = err; if (s === "synced") lastSynced = new Date(); renderHeader(); if (view && view.startsWith("dash:account")) refreshView(); }
+  function scheduleSync() { if (!cloud.user) return; clearTimeout(syncTimer); syncTimer = setTimeout(pushDirty, 700); }
+  async function pushDirty() {
+    if (!cloud.user || syncing) return;
+    const list = maps.filter((m) => dirty.has(m.id));
+    if (!list.length && !profile.dirty) { setSync("synced"); return; }
+    syncing = true; setSync("syncing");
+    const sent = Object.fromEntries(list.map((m) => [m.id, m.updated])), profSent = profile.updated;
+    try {
+      await cloud.pushMaps(list);
+      if (profile.dirty) await cloud.pushProfile(profile);
+      list.forEach((m) => { if (m.updated === sent[m.id]) dirty.delete(m.id); });
+      if (profile.updated === profSent) { profile.dirty = false; keep(PROFILE_STORE, profile); }
+      persist(); syncing = false; setSync("synced");
+      if (dirty.size) scheduleSync();
+    } catch (e) { syncing = false; setSync(navigator.onLine === false ? "offline" : "error", e.message || String(e)); }
   }
-  function uniqueName(base) {
-    let n = base, i = 2;
-    while (maps.some((m) => m.name.toLowerCase() === n.toLowerCase())) n = `${base} (${i++})`;
-    return n;
+  // Merge the account's copy with this device's: the newer edit of each map wins; nothing is dropped silently.
+  function mergeRemote(remoteMaps, remoteProfile) {
+    const byId = Object.fromEntries(maps.map((m) => [m.id, m]));
+    const remoteIds = new Set(remoteMaps.map((r) => r.id));
+    const localDef = defaultMap();
+    const remoteDef = remoteMaps.find((r) => r.isDefault && !r.deleted);
+    for (const r of remoteMaps) {
+      r.tools = cleanTools(r.tools);
+      const l = byId[r.id];
+      if (!l) { maps.push(r); continue; }
+      if (r.updated > l.updated) { Object.assign(l, r); dirty.delete(l.id); }
+      else if (l.updated > r.updated) dirty.add(l.id);
+    }
+    maps.filter((m) => !remoteIds.has(m.id)).forEach((m) => dirty.add(m.id));
+    // This device's My Stack was never uploaded but the account already has one: fold it in.
+    if (remoteDef && localDef && localDef.id !== remoteDef.id && !remoteIds.has(localDef.id)) {
+      const acct = maps.find((m) => m.id === remoteDef.id);
+      const same = localDef.tools.length === acct.tools.length && localDef.tools.every((t) => acct.tools.includes(t));
+      if (!localDef.tools.length || same) maps = maps.filter((m) => m !== localDef);
+      else if (!acct.tools.length) { acct.tools = localDef.tools; touch(acct, true); maps = maps.filter((m) => m !== localDef); }
+      else { localDef.isDefault = false; localDef.name = uniqueName("My Stack (from this device)"); touch(localDef, true); }
+      if (activeId === localDef.id && !mapById(localDef.id)) activeId = acct.id;
+      dirty.delete(maps.includes(localDef) ? "" : localDef.id);
+    }
+    if (remoteProfile) {
+      if (!profile.updated || (remoteProfile.updated && remoteProfile.updated > profile.updated && !profile.dirty)) {
+        profile = { ...profile, ...remoteProfile, dirty: false };
+        if (!Object.values(remoteProfile).some((v) => v && v !== "system")) profile.dirty = !!(profile.name || profile.company || profile.role);
+      } else if (profile.updated && (!remoteProfile.updated || profile.updated > remoteProfile.updated)) profile.dirty = true;
+    } else profile.dirty = true;
+    if (cloud.user) profile.email = cloud.user.email || profile.email;
+    keep(PROFILE_STORE, profile);
+    ensureDefault(); persist(); useActive(); applyTheme(); render(); refreshView();
+  }
+  async function fullSync() {
+    if (!cloud.user || syncing) return;
+    syncing = true; setSync("syncing");
+    try {
+      const { maps: rm, profile: rp } = await cloud.pull();
+      syncing = false;
+      mergeRemote(rm, rp);
+      await pushDirty();
+    } catch (e) { syncing = false; setSync(navigator.onLine === false ? "offline" : "error", e.message || String(e)); }
+  }
+  function onRemoteChange({ map, profile: p }) {
+    if (map) mergeRemote([map], null);
+    if (p && p.updated && (!profile.updated || p.updated > profile.updated) && !profile.dirty) {
+      profile = { ...profile, ...p, dirty: false }; keep(PROFILE_STORE, profile); applyTheme(); renderHeader(); refreshView();
+    }
+  }
+  function resetLocal() {
+    [MAPS_STORE, ACTIVE_STORE, DIRTY_STORE, PROFILE_STORE, STORE, OLD_MAPS_STORE, OLD_EDIT_STORE].forEach(drop);
+    profile = { ...BLANK_PROFILE }; maps = []; dirty = new Set(); activeId = null;
+    ensureDefault(); persist(); useActive(); applyTheme(); render();
+  }
+  function onAuth(user, event) {
+    if (event === "PASSWORD_RECOVERY") { authMode = "newpass"; showDashboard("account"); }
+    if (user) { profile.email = user.email || profile.email; cloud.subscribe(onRemoteChange); fullSync(); }
+    else if (event === "SIGNED_OUT") { setSync("idle"); }
+    renderHeader(); refreshView();
+  }
+  window.addEventListener("online", () => cloud.user && fullSync());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && cloud.user) fullSync(); });
+
+  // ---- Views ----
+  function refreshView() {
+    if (!dlg.open || !view) return;
+    if (view === "stack") showStack();
+    else if (view.startsWith("dash:")) showDashboard(view.slice(5), true);
   }
 
   function mapCard(m) {
-    const s = new Set(m.tools), r = readiness(s), isLive = m.id === MY_STACK, isEdit = m.id === editingId;
+    const s = new Set(m.tools), r = readiness(s), isOpen = m.id === activeMap().id;
     const logos = m.tools.slice(0, 8).map((id) => logo(toolById[id])).join("") + (m.tools.length > 8 ? `<span class="more-count">+${m.tools.length - 8}</span>` : "");
     const title = renamingId === m.id
-      ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required autofocus><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
-      : `<h3><button class="linkish" data-act="map-view" data-id="${esc(m.id)}">${esc(m.name)}</button>${isLive ? `<span class="tag ok">Default</span>` : ""}${isEdit ? `<span class="tag">Editing</span>` : ""}</h3>`;
-    const meta = isLive ? `Live · updates as you mark tools` : `Saved ${ddmmyy(m.updated)}${m.created !== m.updated ? ` · created ${ddmmyy(m.created)}` : ""}`;
+      ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
+      : `<h3><button class="linkish" data-act="map-view" data-id="${esc(m.id)}">${esc(m.name)}</button>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}${isOpen ? `<span class="tag open">Open</span>` : ""}</h3>`;
     const del = confirmDelete === m.id
-      ? `<span class="confirm">Delete “${esc(m.name)}”? This can't be undone. <button class="btn danger sm" data-act="map-delete-yes" data-id="${esc(m.id)}">Delete</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>`
-      : "";
-    return `<article class="map-card ${isEdit ? "editing" : ""}">
+      ? `<span class="confirm">Delete “${esc(m.name)}”${cloud.user ? " from all your devices" : ""}? This can't be undone. <button class="btn danger sm" data-act="map-delete-yes" data-id="${esc(m.id)}">Delete</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>` : "";
+    return `<article class="map-card ${isOpen ? "editing" : ""}">
       ${title}
-      <p class="map-meta">${meta} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.covered} of ${r.total} launch essentials</p>
-      <div class="meter sm"><div style="width:${r.total ? Math.round(r.covered / r.total * 100) : 0}%"></div></div>
+      <p class="map-meta">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
+      <div class="meter sm"><div style="width:${r.pct}%"></div></div>
       <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
       ${del || `<div class="map-actions">
-        <button class="btn soft sm" data-act="map-edit" data-id="${esc(m.id)}">Edit</button>
-        ${isLive ? `<button class="btn soft sm" data-act="map-save-copy" ${m.tools.length ? "" : "disabled"}>Save as new map</button>`
-                 : `<button class="btn soft sm" data-act="map-rename" data-id="${esc(m.id)}">Rename</button>`}
+        ${isOpen ? `<button class="btn soft sm" data-act="back-stack">View</button>` : `<button class="btn soft sm" data-act="map-open" data-id="${esc(m.id)}">Open</button>`}
+        ${m.isDefault ? "" : `<button class="btn soft sm" data-act="map-rename" data-id="${esc(m.id)}">Rename</button>`}
+        <button class="btn soft sm" data-act="map-dup" data-id="${esc(m.id)}">Duplicate</button>
         <button class="btn soft sm" data-act="map-download" data-id="${esc(m.id)}" ${m.tools.length ? "" : "disabled"}>Download</button>
-        ${isLive ? "" : `<button class="btn ghost soft sm" data-act="map-delete" data-id="${esc(m.id)}">Delete</button>`}
+        ${m.isDefault ? "" : `<button class="btn ghost soft sm" data-act="map-delete" data-id="${esc(m.id)}">Delete</button>`}
       </div>`}
     </article>`;
   }
 
-  function showDashboard(tab) {
+  function accountPanel() {
+    if (!cloud.configured) return `<div class="data-box first"><h4>Sign-in isn't switched on yet</h4>
+      <p class="muted">This copy of AI Tool Map has no account server connected, so your Stack Maps and profile are saved in this browser only. Once it's connected to Supabase you can sign in here and your maps sync to every device.</p></div>`;
+    const msg = acctMsg ? `<p class="acct-msg">${esc(acctMsg)}</p>` : "";
+    if (cloud.user && authMode === "newpass") return `<form class="auth" data-form="newpass"><h4>Choose a new password</h4>
+      <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <div class="actions"><button class="btn primary" ${acctBusy ? "disabled" : ""}>Save password</button></div>${msg}</form>`;
+    if (cloud.user) {
+      const when = lastSynced ? lastSynced.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+      return `<div class="acct-box">
+        <div class="acct-head"><span class="sync-dot" data-sync="${esc(syncState)}"></span><div><strong>${esc(cloud.user.email || "Signed in")}</strong>
+          <div class="muted small">${esc(syncLabel())}${when && syncState === "synced" ? " · last synced " + esc(when) : ""}${syncErr ? " · " + esc(syncErr) : ""}</div></div></div>
+        <p class="muted small">Your Stack Maps and profile sync to every device where you sign in with this email.</p>
+        <div class="actions"><button class="btn soft sm" data-act="sync-now">Sync now</button><button class="btn soft sm" data-act="sign-out">Sign out</button></div>
+        <p class="muted small">Signing out removes this device's copy. Everything stays in your account.</p>${msg}</div>`;
+    }
+    const pw = authMode !== "link";
+    return `<form class="auth" data-form="auth" data-mode="${authMode}">
+      <h4>${authMode === "signup" ? "Create your account" : authMode === "link" ? "Get a sign-in link" : authMode === "reset" ? "Reset your password" : "Sign in"}</h4>
+      <p class="muted small">Sign in to keep your Stack Maps and profile in sync across your devices. Maps you've made in this browser are added to your account.</p>
+      <label>Email<input name="email" type="email" autocomplete="email" required value="${esc(authEmail || profile.email || "")}"></label>
+      ${pw && authMode !== "reset" ? `<label>Password<input name="password" type="password" minlength="8" autocomplete="${authMode === "signup" ? "new-password" : "current-password"}" required></label>` : ""}
+      <div class="actions"><button class="btn primary" ${acctBusy ? "disabled" : ""}>${{ signin: "Sign in", signup: "Create account", link: "Email me a link", reset: "Send reset email" }[authMode]}</button></div>
+      <p class="auth-links small">
+        ${authMode !== "signin" ? `<button type="button" class="linkish inline" data-act="auth-mode" data-id="signin">Sign in with a password</button>` : ""}
+        ${authMode !== "signup" ? `<button type="button" class="linkish inline" data-act="auth-mode" data-id="signup">Create an account</button>` : ""}
+        ${authMode !== "link" ? `<button type="button" class="linkish inline" data-act="auth-mode" data-id="link">Email me a sign-in link</button>` : ""}
+        ${authMode === "signin" ? `<button type="button" class="linkish inline" data-act="auth-mode" data-id="reset">Forgot password?</button>` : ""}
+      </p>${msg}</form>`;
+  }
+
+  function showDashboard(tab, keepScroll) {
     if (tab) dashTab = tab;
-    viewing = null;
+    view = "dash:" + dashTab;
     const hello = profile.name.trim() ? `Hi, ${esc(profile.name.trim().split(/\s+/)[0])}` : "Dashboard";
-    const tabs = `<div class="tabs" role="tablist">
-      <button role="tab" class="tab ${dashTab === "maps" ? "on" : ""}" aria-selected="${dashTab === "maps"}" data-act="dash-tab" data-id="maps">Stack Map archive <span class="pill">${maps.length + 1}</span></button>
-      <button role="tab" class="tab ${dashTab === "profile" ? "on" : ""}" aria-selected="${dashTab === "profile"}" data-act="dash-tab" data-id="profile">Profile settings</button></div>`;
+    const T = (id, label) => `<button role="tab" class="tab ${dashTab === id ? "on" : ""}" aria-selected="${dashTab === id}" data-act="dash-tab" data-id="${id}">${label}</button>`;
+    const tabs = `<div class="tabs" role="tablist">${T("maps", `Stack Map archive <span class="pill">${live().length}</span>`)}${T("profile", "Profile settings")}${T("account", cloud.user ? "Account" : "Sign in")}</div>`;
     let body;
     if (dashTab === "profile") {
       const inds = D.categories.filter((c) => c.group === "industry");
+      const signedIn = !!cloud.user;
       body = `<form class="profile" data-form="profile">
         <div class="profile-head"><span class="avatar lg" style="${profile.name.trim() ? `background:hsl(${hue(profile.name.trim())} 55% 45%)` : ""}">${profile.name.trim() ? esc(initials(profile.name.trim())) : "?"}</span>
           <div><strong>${esc(profile.name.trim() || "Your profile")}</strong><div class="muted">${esc([profile.role, profile.company].filter(Boolean).join(" · ") || "Add your details below")}</div></div></div>
         <label>Name<input name="name" value="${esc(profile.name)}" maxlength="80" autocomplete="name"></label>
-        <label>Email<input name="email" type="email" value="${esc(profile.email)}" maxlength="120" autocomplete="email"></label>
+        <label>Email<input name="email" type="email" value="${esc(signedIn ? cloud.user.email : profile.email)}" maxlength="120" autocomplete="email" ${signedIn ? `readonly title="Your sign-in email"` : ""}></label>
         <label>Company<input name="company" value="${esc(profile.company)}" maxlength="80" autocomplete="organization"></label>
         <label>Role<input name="role" value="${esc(profile.role)}" maxlength="80" autocomplete="organization-title"></label>
         <label>Industry focus<select name="industry"><option value="">Any industry</option>${inds.map((c) => `<option value="${c.id}" ${profile.industry === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
         <label>Theme<select name="theme">${[["system", "Match my device"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<option value="${v}" ${profile.theme === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         <div class="actions end full"><span class="saved-note" id="profileSaved"></span><button class="btn primary">Save profile</button></div>
-      </form>
-      <div class="data-box">
-        <h4>Your data</h4>
-        <p class="muted">Your profile and Stack Maps are saved in this browser only. Export a backup to move them to another browser or device.</p>
+      </form>`;
+    } else if (dashTab === "account") {
+      body = accountPanel() + `<div class="data-box">
+        <h4>Backup</h4>
+        <p class="muted">Download a copy of your profile and Stack Maps, or bring one in from another browser.</p>
         <div class="actions">
           <button class="btn soft sm" data-act="data-export">Export backup (.json)</button>
           <label class="btn soft sm file-btn">Import backup<input type="file" accept="application/json,.json" data-act-change="data-import" hidden></label>
-          ${confirmDelete === "__all" ? `<span class="confirm">Erase your profile and all saved maps from this browser? <button class="btn danger sm" data-act="data-erase-yes">Erase</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>`
-            : `<button class="btn ghost soft sm" data-act="data-erase">Erase all my data</button>`}
+          ${confirmDelete === "__all" ? `<span class="confirm">${cloud.user ? "Delete your account, profile and all Stack Maps on every device?" : "Erase your profile and all Stack Maps from this browser?"} This can't be undone. <button class="btn danger sm" data-act="data-erase-yes">${cloud.user ? "Delete account" : "Erase"}</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>`
+            : `<button class="btn ghost soft sm" data-act="data-erase">${cloud.user ? "Delete my account" : "Erase all my data"}</button>`}
         </div>
         <p class="muted small" id="dataNote"></p>
       </div>`;
     } else {
-      const prompt = pending ? `<div class="callout">“My Stack” has tools that aren't saved in any map. Opening “${esc(mapById(pending).name)}” will replace them.
-        <div class="actions"><button class="btn primary sm" data-act="map-edit-save" data-id="${esc(pending)}">Save My Stack as a map, then open</button><button class="btn soft sm" data-act="map-edit-force" data-id="${esc(pending)}">Replace without saving</button><button class="btn ghost sm" data-act="map-edit-cancel">Cancel</button></div></div>` : "";
-      body = `${prompt}<div class="map-grid">${[mapById(MY_STACK), ...maps].map(mapCard).join("")}</div>
-        <p class="muted small">Edit loads a map into My Stack, where you can change tools on the main page, then save the changes from My stack.</p>`;
+      const list = live().sort((a, b) => (b.isDefault - a.isDefault) || (b.updated > a.updated ? 1 : -1));
+      body = `<div class="map-grid">${list.map(mapCard).join("")}</div>
+        <div class="actions"><button class="btn primary sm" data-act="new-stack">+ New stack</button></div>
+        <p class="muted small">Every stack saves itself as you mark tools${cloud.user ? " and syncs to your other devices" : ""}. Open a map to make it the stack you're editing.</p>`;
     }
+    const st = dlg.scrollTop;
     open(`<h2>${hello}</h2>${tabs}${body}`);
+    if (keepScroll) dlg.scrollTop = st;
     const f = $("#dlgBody .rename input"); if (f) { f.focus(); f.select(); }
   }
 
-  // Opening a saved map for editing loads it into My Stack.
-  function editMap(id, force) {
-    if (id === MY_STACK) { pending = null; dlg.close(); showStack(); return; }
-    const m = mapById(id); if (!m) return;
-    if (!force && unsaved() && !sameSet(new Set(m.tools), stack)) { pending = id; showDashboard("maps"); return; }
-    pending = null;
-    stack = new Set(m.tools); saveStack(); setEditing(m.id); render(); showStack();
+  function showNewStack() {
+    view = "new";
+    open(`<h2>New stack</h2>
+      <p class="muted">Start an empty stack. It's saved to your archive automatically, and becomes the stack you mark tools into.</p>
+      <form class="save-bar" data-form="newstack"><label for="newName">Name</label>
+        <input id="newName" name="name" maxlength="80" required value="${esc(uniqueName("Stack " + (live().length + 1)))}">
+        <button class="btn primary sm">Create stack</button></form>`);
+    const f = $("#newName"); f.focus(); f.select();
   }
 
   async function mapCanvases(m) {
     const s = new Set(m.tools), by = profile.name.trim() ? `by ${profile.name.trim()}${profile.company ? ", " + profile.company : ""}` : "";
     return [drawListCanvas(m, s, by), await drawInfographic(s, m.name, by)];
   }
-
+  let lastMap = null;
   async function showMap(id) {
     const m = mapById(id); if (!m) return;
-    viewing = id;
-    open(`<h2>${esc(m.name)}</h2><p class="muted">Drawing the list and infographic…</p>`);
+    view = "map:" + id;
+    open(`<h2>${esc(m.name)}</h2><p class="muted">Drawing the infographic and list…</p>`);
     const [list, info] = await mapCanvases(m);
-    if (viewing !== id) return;
+    if (view !== "map:" + id) return;
     lastCanvas = info; lastMap = { m, list, info };
     open(`<h2>${esc(m.name)}</h2>
-      <p class="muted">${m.updated ? "Saved " + ddmmyy(m.updated) : "Live · My Stack"} · ${m.tools.length} tools</p>
+      <p class="muted">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tools</p>
       <div class="map-preview"><img class="infographic" src="${info.toDataURL("image/png")}" alt="Architecture infographic for ${esc(m.name)}"><img class="infographic" src="${list.toDataURL("image/png")}" alt="Tool list for ${esc(m.name)}"></div>
       <div class="actions end">
         <button class="btn ghost" data-act="dash-back">Back to dashboard</button>
-        <button class="btn soft" data-act="map-edit" data-id="${esc(id)}">Edit</button>
+        ${m.id === activeMap().id ? "" : `<button class="btn soft" data-act="map-open" data-id="${esc(id)}">Open</button>`}
         <button class="btn soft" data-act="mapdl-txt">List (.txt)</button>
         <button class="btn soft" data-act="mapdl-png">Infographic (.png)</button>
         <button class="btn primary" data-act="mapdl-pdf">Download PDF (infographic + list)</button>
       </div>`);
   }
-  let lastMap = null;
   async function downloadMap(id, btn) {
     const m = mapById(id); if (!m) return;
     btn.textContent = "Preparing…";
@@ -469,7 +640,7 @@
     const r = readiness(s);
     g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText(ellipsis(g, m.name, W - PAD * 2), PAD, PAD + 36);
     g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;
-    g.fillText(ellipsis(g, `Tool list · ${s.size} tools · ${r.covered} of ${r.total} launch essentials covered · ${today()}${by ? " · " + by : ""}`, W - PAD * 2), PAD, PAD + 72);
+    g.fillText(ellipsis(g, `Tool list · ${s.size} tools · ${r.pct}% AI launch ready (${r.covered} of ${r.total} essentials) · ${today()}${by ? " · " + by : ""}`, W - PAD * 2), PAD, PAD + 72);
     let y = PAD + 130;
     g.fillStyle = "#9aa0ad"; g.font = `600 14px ${FONT}`; g.fillText("CATEGORY", PAD, y - 18); g.fillText("TOOLS", PAD + COL, y - 18);
     for (const { c, picked } of rows) {
@@ -489,80 +660,109 @@
     return cv;
   }
 
-  document.addEventListener("submit", (e) => {
+  const friendly = (e) => {
+    const m = (e && e.message) || String(e);
+    if (/invalid login/i.test(m)) return "That email and password don't match. Try again, or use “Email me a sign-in link”.";
+    if (/email not confirmed/i.test(m)) return "Please confirm your email first: open the link we sent you.";
+    if (/already registered/i.test(m)) return "There's already an account with that email. Sign in instead.";
+    if (/failed to fetch|network/i.test(m)) return "Couldn't reach the account server. Check your connection and try again.";
+    return m;
+  };
+  document.addEventListener("submit", async (e) => {
     const f = e.target.closest("[data-form]"); if (!f) return;
     e.preventDefault();
     const data = Object.fromEntries(new FormData(f));
-    if (f.dataset.form === "profile") {
-      profile = { ...profile, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v).trim()])) };
-      keep(PROFILE_STORE, profile); applyProfile(); showDashboard("profile");
-      const n = $("#profileSaved"); if (n) n.textContent = "Saved ✓";
-    } else if (f.dataset.form === "rename") {
-      const m = maps.find((x) => x.id === f.dataset.id);
-      if (m && data.name.trim()) { m.name = data.name.trim(); m.updated = new Date().toISOString(); saveMaps(); }
-      renamingId = null; showDashboard("maps");
-    } else if (f.dataset.form === "savemap") {
-      const m = newMap(data.name, stack); setEditing(m.id); showStack();
+    const kind = f.dataset.form;
+    if (kind === "profile") {
+      const { email, ...rest } = data;
+      profile = { ...profile, ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, String(v).trim()])), updated: nowISO(), dirty: true };
+      if (!cloud.user) profile.email = String(email || "").trim();
+      keep(PROFILE_STORE, profile); applyTheme(); renderHeader(); scheduleSync(); showDashboard("profile");
+      const n = $("#profileSaved"); if (n) n.textContent = cloud.user ? "Saved and syncing ✓" : "Saved ✓";
+    } else if (kind === "rename") {
+      const m = mapById(f.dataset.id);
+      if (m && data.name.trim()) { m.name = data.name.trim().slice(0, 80); touch(m); }
+      renamingId = null; renderHeader(); showDashboard("maps");
+    } else if (kind === "newstack") {
+      const m = newMap(uniqueName(data.name.trim() || "Untitled stack"));
+      openMap(m.id); dlg.close(); toast(`Created “${m.name}”. Mark tools with Use; it saves automatically.`);
+    } else if (kind === "auth" || kind === "newpass") {
+      if (data.email) authEmail = String(data.email).trim();
+      acctBusy = true; acctMsg = ""; showDashboard("account", true);
+      try {
+        const mode = f.dataset.mode;
+        if (kind === "newpass") { await cloud.updatePassword(data.password); authMode = "signin"; acctMsg = "Password updated."; }
+        else if (mode === "signin") { await cloud.signIn(data.email, data.password); acctMsg = ""; }
+        else if (mode === "signup") { const r = await cloud.signUp(data.email, data.password); acctMsg = r && r.session ? "" : "Check your email to confirm your account, then sign in."; }
+        else if (mode === "link") { await cloud.sendLink(data.email); acctMsg = "Check your email for a sign-in link. Open it on this device."; }
+        else if (mode === "reset") { await cloud.resetPassword(data.email); acctMsg = "Check your email for a link to choose a new password."; }
+      } catch (err) { acctMsg = friendly(err); }
+      acctBusy = false; showDashboard("account", true);
     }
   });
   document.addEventListener("change", (e) => {
+    if (e.target.id === "stackSwitch") { openMap(e.target.value); showStack(); return; }
     if (e.target.dataset.actChange !== "data-import" || !e.target.files[0]) return;
     e.target.files[0].text().then((txt) => {
       const d = JSON.parse(txt);
       if (!d || d.app !== "ai-tool-map" || !Array.isArray(d.maps)) throw new Error("not a backup");
       const known = new Set(maps.map((m) => m.id));
-      const added = d.maps.filter((m) => m && m.id && !known.has(m.id) && Array.isArray(m.tools))
-        .map((m) => ({ id: m.id, name: String(m.name || "Imported map").slice(0, 80), tools: m.tools.map((id) => MOVED[id] || id).filter((id) => toolById[id]), created: m.created || new Date().toISOString(), updated: m.updated || new Date().toISOString() }));
-      maps = [...added, ...maps]; saveMaps();
-      if (d.profile && typeof d.profile === "object") { profile = { ...profile, ...d.profile }; keep(PROFILE_STORE, profile); applyProfile(); }
-      showDashboard("profile"); $("#dataNote").textContent = `Imported ${added.length} map${added.length === 1 ? "" : "s"} and your profile.`;
+      const added = d.maps.filter((m) => m && Array.isArray(m.tools) && !m.deleted && !(m.id && known.has(m.id))).map((m) => {
+        const t = nowISO();
+        const isUuid = /^[0-9a-f-]{36}$/i.test(m.id || "");
+        const nm = { id: isUuid ? m.id : uuid(), name: uniqueName(String(m.name || "Imported map").slice(0, 80)), tools: cleanTools(m.tools), isDefault: false, created: m.created || t, updated: t, deleted: false };
+        if (m.isDefault || nm.name.startsWith("My Stack")) nm.name = uniqueName("My Stack (imported)");
+        return nm;
+      });
+      added.forEach((m) => { maps.push(m); dirty.add(m.id); });
+      persist(); scheduleSync();
+      if (d.profile && typeof d.profile === "object") { const { email, dirty: _d, ...p } = d.profile; profile = { ...profile, ...p, updated: nowISO(), dirty: true }; keep(PROFILE_STORE, profile); applyTheme(); }
+      renderHeader(); showDashboard("account"); $("#dataNote").textContent = `Imported ${added.length} map${added.length === 1 ? "" : "s"} and your profile.`;
     }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't an AI Tool Map backup."; });
   });
 
+  let toastTimer;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500); }
+
   function handleAccountAct(act, id, el) {
     switch (act) {
-      case "dash-tab": confirmDelete = null; showDashboard(id); return true;
+      case "dash-tab": confirmDelete = null; renamingId = null; acctMsg = ""; showDashboard(id); return true;
       case "dash-back": showDashboard("maps"); return true;
+      case "new-stack": showNewStack(); return true;
       case "map-view": showMap(id); return true;
-      case "map-edit": editMap(id, false); return true;
-      case "map-edit-force": editMap(id, true); return true;
-      case "map-edit-save": newMap(uniqueName("My Stack " + today()), stack); editMap(id, true); return true;
-      case "map-edit-cancel": pending = null; showDashboard("maps"); return true;
+      case "map-open": openMap(id); showStack(); return true;
       case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
       case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
-      case "map-save-copy": newMap(uniqueName("My Stack " + today()), stack); showDashboard("maps"); return true;
+      case "map-dup": { const m = mapById(id); if (m) newMap(uniqueName(m.name + " copy"), m.tools); showDashboard("maps"); return true; }
       case "map-download": downloadMap(id, el); return true;
       case "map-delete": confirmDelete = id; renamingId = null; showDashboard("maps"); return true;
       case "map-delete-no": confirmDelete = null; showDashboard(); return true;
-      case "map-delete-yes": maps = maps.filter((m) => m.id !== id); saveMaps(); if (editingId === id) setEditing(null); confirmDelete = null; showDashboard("maps"); return true;
+      case "map-delete-yes": {
+        const m = mapById(id);
+        if (m && !m.isDefault) { m.deleted = true; m.tools = []; touch(m); if (activeId === id) { activeId = defaultMap().id; persist(); useActive(); render(); } }
+        confirmDelete = null; showDashboard("maps"); return true;
+      }
       case "mapdl-pdf": if (lastMap) saveFile(canvasToPdf([lastMap.info, lastMap.list]), `${fileSlug(lastMap.m.name)}.pdf`, el); return true;
       case "mapdl-png": if (lastMap) lastMap.info.toBlob((b) => saveFile(b, `${fileSlug(lastMap.m.name)}-infographic.png`, el), "image/png"); return true;
       case "mapdl-txt": if (lastMap) saveFile(new Blob([stackText(new Set(lastMap.m.tools), lastMap.m.name)], { type: "text/plain" }), `${fileSlug(lastMap.m.name)}-list.txt`, el); return true;
-      case "map-save-changes": { const m = editing(); if (m) { m.tools = [...stack]; m.updated = new Date().toISOString(); saveMaps(); } showStack(); return true; }
-      case "map-stop-editing": setEditing(null); showStack(); return true;
-      case "data-export": saveFile(new Blob([JSON.stringify({ app: "ai-tool-map", exported: new Date().toISOString(), profile, maps, myStack: [...stack] }, null, 2)], { type: "application/json" }), "ai-tool-map-backup.json", el); return true;
-      case "data-erase": confirmDelete = "__all"; showDashboard("profile"); return true;
+      case "auth-mode": authMode = id; acctMsg = ""; showDashboard("account", true); return true;
+      case "sync-now": fullSync(); return true;
+      case "sign-out":
+        el.disabled = true;
+        cloud.signOut().catch(() => {}).then(() => { resetLocal(); authMode = "signin"; acctMsg = "Signed out. Your Stack Maps are saved in your account."; showDashboard("account"); });
+        return true;
+      case "data-export": saveFile(new Blob([JSON.stringify({ app: "ai-tool-map", exported: nowISO(), profile: { ...profile, dirty: undefined }, maps: live(), activeId }, null, 2)], { type: "application/json" }), "ai-tool-map-backup.json", el); return true;
+      case "data-erase": confirmDelete = "__all"; showDashboard("account"); return true;
       case "data-erase-yes":
-        profile = { name: "", email: "", company: "", role: "", industry: "", theme: "system" }; maps = []; confirmDelete = null;
-        [PROFILE_STORE, MAPS_STORE, EDIT_STORE].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
-        editingId = null; applyProfile(); showDashboard("profile"); return true;
+        confirmDelete = null;
+        if (cloud.user) {
+          el.disabled = true;
+          cloud.deleteAccount().then(() => { resetLocal(); acctMsg = "Your account and all its data were deleted."; showDashboard("account"); },
+            (err) => { acctMsg = friendly(err); showDashboard("account"); });
+        } else { resetLocal(); showDashboard("account"); }
+        return true;
     }
     return false;
-  }
-
-  // The save bar shown in My stack: save the live stack as a map, or save changes to the map being edited.
-  function stackSaveBar() {
-    const m = editing();
-    if (m) {
-      const dirty = !sameSet(new Set(m.tools), stack);
-      return `<div class="save-bar"><span>Editing <strong>${esc(m.name)}</strong>${dirty ? " · unsaved changes" : " · saved"}</span>
-        <span class="save-actions"><button class="btn primary sm" data-act="map-save-changes" ${dirty ? "" : "disabled"}>Save changes</button>
-        <button class="btn soft sm" data-act="map-save-copy-stack">Save as new map</button>
-        <button class="btn ghost sm" data-act="map-stop-editing">Done</button></span></div>`;
-    }
-    return `<form class="save-bar" data-form="savemap"><label for="mapName">Save to archive</label>
-      <input id="mapName" name="name" placeholder="Name this Stack Map, e.g. Telehealth MVP" maxlength="80" required ${stack.size ? "" : "disabled"}>
-      <button class="btn primary sm" ${stack.size ? "" : "disabled"}>Save</button></form>`;
   }
 
   // ---- Events ----
@@ -592,7 +792,6 @@
       case "dl-png": if (lastCanvas) lastCanvas.toBlob((b) => saveFile(b, "ai-stack-architecture.png", el), "image/png"); break;
       case "dl-pdf": if (lastCanvas) saveFile(canvasToPdf(lastCanvas), "ai-stack-architecture.pdf", el); break;
       case "clearstack": stack.clear(); saveStack(); render(); showStack(); break;
-      case "map-save-copy-stack": { const m = newMap(uniqueName((editing() ? editing().name : "My Stack") + " copy"), stack); setEditing(m.id); showStack(); break; }
       case "goto": dlg.close(); activeGroup = "all"; $("#essentials").checked = false; $("#search").value = ""; renderNav(); render(); break;
     }
   });
@@ -600,7 +799,9 @@
   $("#groupSelect").addEventListener("change", (e) => { activeGroup = e.target.value; render(); window.scrollTo(0, 0); });
   $("#essentials").addEventListener("change", render);
   $("#stackBtn").addEventListener("click", showStack);
-  $("#dashBtn").addEventListener("click", () => { pending = null; renamingId = null; confirmDelete = null; showDashboard("maps"); });
+  $("#dashBtn").addEventListener("click", () => { renamingId = null; confirmDelete = null; showDashboard("maps"); });
+  $("#newStackBtn").addEventListener("click", showNewStack);
+  $("#readyScore").addEventListener("click", showStack);
   $("#compareBtn").addEventListener("click", showCompare);
   $("#clearCompare").addEventListener("click", () => { compare = []; render(); });
   $("#dlgClose").addEventListener("click", () => dlg.close());
@@ -644,7 +845,7 @@
     const covered = essentials.filter((c) => picked(c.id).length).length;
     g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText(ellipsis(g, title, W - PAD * 2 - 360), PAD, PAD + 36);
     g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;
-    g.fillText(ellipsis(g, `Architecture overview · ${stack.size} tools · ${covered} of ${essentials.length} launch essentials covered · ${today()}${subtitle ? " · " + subtitle : ""}`, W - PAD * 2 - 340), PAD, PAD + 72);
+    g.fillText(ellipsis(g, `Architecture overview · ${stack.size} tools · ${Math.round(covered / essentials.length * 100)}% AI launch ready (${covered} of ${essentials.length} essentials) · ${today()}${subtitle ? " · " + subtitle : ""}`, W - PAD * 2 - 340), PAD, PAD + 72);
     // readiness bar
     g.fillStyle = "#e3e6ee"; roundRect(g, W - PAD - 320, PAD + 14, 320, 14, 7); g.fill();
     g.fillStyle = "#0f9d58"; roundRect(g, W - PAD - 320, PAD + 14, Math.max(14, 320 * covered / essentials.length), 14, 7); g.fill();
@@ -734,8 +935,9 @@
 
   let lastCanvas = null;
   async function showInfographic() {
+    view = null;
     open(`<h2>Stack architecture</h2><p class="muted">Drawing your stack…</p>`);
-    lastCanvas = await drawInfographic();
+    lastCanvas = await drawInfographic(stack, activeMap().name);
     const url = lastCanvas.toDataURL("image/png");
     open(`<h2>Stack architecture</h2>
       <img class="infographic" src="${url}" alt="Architecture overview of my AI tool stack, layered from experience down to platform">
@@ -747,7 +949,9 @@
   }
 
   $("#reviewed").textContent = D.reviewed;
-  applyProfile();
+  loadMaps(); persist(); useActive(); applyTheme();
   renderNav();
   render();
+  showStack(); // open on My Stack
+  if (cloud.configured) cloud.init(onAuth).catch((e) => { syncErr = e.message; setSync("error", e.message); });
 })();

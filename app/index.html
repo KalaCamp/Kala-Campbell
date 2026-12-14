@@ -10,19 +10,20 @@
 <body>
   <header class="top">
     <div class="brand">
-      <h1>AI Tool Map</h1>
-      <p class="sub">Every AI tool you need to build, launch and run a product, by category and industry.<br>Ranked by how widely each tool is used. Mark what you use.</p>
+      <div class="title-row"><h1>AI Tool Map</h1><button id="readyScore" class="score" aria-label="AI launch readiness. Open my stack"></button></div>
+      <p class="sub">Every AI tool you need to build, launch and run a product, by category and industry.<br>Ranked by how widely each tool is used.</p>
     </div>
     <div class="controls">
       <input id="search" type="search" placeholder="Search tools, e.g. note taker, HIPAA, Claude" aria-label="Search tools" />
-      <button id="stackBtn" class="btn">My stack <span id="stackCount" class="pill">0</span></button>
+      <button id="newStackBtn" class="btn">+ New stack</button>
+      <button id="stackBtn" class="btn" title="Open the stack you are editing"><span id="stackName">My Stack</span> <span id="stackCount" class="pill">0</span></button>
       <button id="dashBtn" class="btn dash-btn" aria-label="Open dashboard"><span id="avatar" class="avatar">?</span> Dashboard</button>
     </div>
     <div class="controls second">
       <label class="select-wrap"><span class="sr">Show stage</span>
         <select id="groupSelect" aria-label="Show stage"></select>
       </label>
-      <label class="toggle"><input id="essentials" type="checkbox" /> Launch essentials only</label>
+      <label class="toggle"><input id="essentials" type="checkbox" /> Display launch essentials only</label>
     </div>
   </header>
 
@@ -47,6 +48,10 @@
     <div id="dlgBody"></div>
   </dialog>
 
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
   <script src="data.js"></script>
   <script src="logos.js"></script>
   <script src="app.js"></script>

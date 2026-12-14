@@ -37,11 +37,23 @@ Each tool row shows a published usage figure with its publication date (DD/MM/YY
 
 The ↻ icon next to each usage line checks for a newer figure. In the Claude artifact preview it asks Claude to search the web and saves the result (figure, publication date, source, date checked) in that browser; opened anywhere else, it opens a news search for the tool so you can check by hand.
 
-## Dashboard, profile and Stack Map archive
+## Stacks, dashboard and accounts
 
-The **Dashboard** button opens two tabs:
+- The app opens on **My Stack**. **+ New stack** starts another stack; every stack saves itself to the **Stack Map archive** as you mark tools. Switch stacks from the My stack window or open one from the archive.
+- The header shows an **AI launch readiness** score: the share of essential categories covered, AI guardrails and AI evals included.
+- **Dashboard** has three tabs: the Stack Map archive (open, rename, duplicate, download as a PDF with the infographic then the list, delete), Profile settings, and Account (sign in, sync status, sign out, backup, delete account).
 
-- **Stack Map archive**: "My Stack" (the live stack) is always first. Save it under a name from My stack or the archive. Each saved map can be opened to edit (it loads into My Stack; save changes from My stack), renamed, deleted, and downloaded as a 2-page PDF (architecture infographic, then the tool list), or as a .txt list or .png infographic from its view.
-- **Profile settings**: name, email, company, role, industry focus and theme. Your name and company appear on downloaded maps.
+### Turning on sign-in and sync (Supabase)
 
-Everything is stored in this browser (localStorage). Export/import a JSON backup to move it to another browser. There is no server-side sign-in yet.
+Without Supabase the app still works, saving to the browser only. To give users real accounts that sync across devices:
+
+1. Create a free project at supabase.com.
+2. In the project, open **SQL Editor**, paste `supabase/migrations/20261214000000_accounts.sql` and run it. It creates the `profiles` and `stack_maps` tables with row level security (each user sees only their own rows), a sign-up trigger, a `delete_my_account()` function and realtime updates.
+3. Under **Authentication > URL Configuration**, set the Site URL to where the app is hosted and add the same URL to Redirect URLs (needed for confirmation, magic-link and password-reset emails).
+4. Under **Project Settings > API**, copy the Project URL and the `anon` public key into `app/config.js`. The anon key is designed to be public; row level security protects the data.
+5. Host the `app/` folder on any static host (Vercel, Netlify, Cloudflare Pages). The Claude artifact preview can't reach outside servers, so sign-in works on the hosted copy only.
+
+Sign-in supports email + password, emailed magic links and password reset. Edits save locally first and upload within a second; other devices pick them up live (Supabase Realtime) and whenever the app regains focus. If two devices edit the same map, the most recent edit wins. When a device that already has a My Stack signs in to an account that has one too, its version is kept as "My Stack (from this device)" so nothing is lost. Signing out removes the device's copy.
+
+`app/vendor/supabase.js` is the official supabase-js v2.120.0 browser build (MIT), loaded only when Supabase is configured.
+
