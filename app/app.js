@@ -45,8 +45,13 @@
   // otherwise open a news search so the viewer can check for themselves.
   let samplePromise = null;
   const getSample = () => (samplePromise ||= (window.claude && window.claude.use ? window.claude.use("sample").catch(() => null) : Promise.resolve(null)));
+  // Claude limits how often a page can ask it to search. After a limit is hit, wait before asking again.
+  let coolUntil = 0;
+  const coolDown = () => { coolUntil = Date.now() + 3 * 60 * 1000; };
+  const cooling = () => Date.now() < coolUntil;
   async function refreshStat(id, auto) {
     const t = toolById[id];
+    if (cooling()) { if (auto) { const e = new Error("cooling"); e.code = "rate_limited"; throw e; } alertLine(id, `Claude's usage limit was reached. Try again after ${new Date(coolUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`); return; }
     const sample = await getSample();
     let canSearch = false;
     if (sample) { try { canSearch = !!(await sample.limits()).webSearch; } catch (e) { canSearch = false; } }
@@ -70,7 +75,8 @@
       try { localStorage.setItem(STATS_STORE, JSON.stringify(refreshed)); } catch (e) { /* storage unavailable */ }
     } catch (e) {
       if (auto) throw e;
-      alertLine(id, e && e.code === "rate_limited" ? "Too many refreshes, try again in a minute" : "Couldn't refresh right now");
+      if (e && e.code === "rate_limited") coolDown();
+      alertLine(id, e && e.code === "rate_limited" ? "Claude's usage limit for this page was reached. Try again in a few minutes." : "Couldn't refresh right now");
     } finally {
       refreshing.delete(id); render(); rerenderDialog(id);
     }
@@ -770,7 +776,8 @@
     const ids = new Set();
     live().forEach((m) => m.tools.forEach((id) => ids.add(id)));
     Object.keys(D.stats || {}).concat(Object.keys(refreshed)).forEach((id) => { if (toolById[id]) ids.add(id); });
-    return [...ids].slice(0, 25);
+    // Skip figures checked today, so a run doesn't spend Claude's limit re-checking the same tools.
+    return [...ids].filter((id) => !(refreshed[id] && refreshed[id].checked === today())).slice(0, 10);
   }
   async function autoRefresh(force) {
     if (autoRefreshing || (!force && !refreshDue())) return;
@@ -780,7 +787,8 @@
     autoRefreshing = true; autoNote = ""; refreshView();
     let n = 0;
     for (const id of refreshTargets()) {
-      try { await refreshStat(id, true); n++; } catch (e) { if (e && e.code === "rate_limited") { autoNote = `Paused after ${n} tools: Claude's rate limit was reached. It will continue next time.`; break; } }
+      try { await refreshStat(id, true); n++; } catch (e) { if (e && e.code === "rate_limited") { coolDown(); autoNote = `Paused after ${n} tools: Claude's usage limit was reached. It will continue next time.`; break; } }
+      await new Promise((res) => setTimeout(res, 4000)); // space the searches out
     }
     autoState = { last: nowISO(), version: CATALOG_VERSION, count: n }; keep(REFRESH_STORE, autoState);
     autoRefreshing = false; refreshView();
@@ -879,6 +887,7 @@ ${FORMAT}`;
       m.chat.push({ role: "assistant", data, web: be.web, at: nowISO() });
     } catch (e) {
       m.chat.pop();
+      if (e && e.code === "rate_limited") coolDown();
       advisorErr = e && e.code === "rate_limited" ? "Too many requests. Try again in a minute." : e && e.code === "not_granted" ? "Claude access wasn't allowed for this page." : (e && e.message) || "Couldn't reach Claude. Try again.";
     }
     advising = false; persist(); refreshView();
