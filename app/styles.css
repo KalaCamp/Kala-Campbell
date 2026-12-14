@@ -343,3 +343,7 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .refresh[data-tip]:hover::after, .refresh[data-tip]:focus-visible::after { opacity: 1; }
 .refresh.spin[data-tip]::after { display: none; }
 .avatar.lg { outline: 2px solid #8656f2; outline-offset: 3px; margin: 5px; }
+/* Sync dot: only shown when signed in, tucked at the avatar's lower right (no empty ring when not signed in) */
+.dash-btn::after { display: none; top: auto; bottom: 5px; left: 24px; }
+.dash-btn[data-sync=synced]::after, .dash-btn[data-sync=idle]::after, .dash-btn[data-sync=syncing]::after,
+.dash-btn[data-sync=offline]::after, .dash-btn[data-sync=error]::after { display: block; }
