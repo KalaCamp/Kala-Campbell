@@ -143,7 +143,8 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .stat-detail { font-size: 14px; margin: 0 0 6px; }
 .muted { color: var(--muted); }
 
-.stat-line { display: inline-flex; align-items: center; gap: 4px; }
+.stat-line { display: flex; flex-direction: column; gap: 1px; }
+.stat-line .checked { font-size: 10.5px; color: #9aa0ad; }
 .refresh { flex: none; box-sizing: border-box; border: 1px solid var(--line); background: var(--card); color: var(--ok); width: 24px; height: 24px; min-width: 24px; min-height: 24px; aspect-ratio: 1; border-radius: 50%; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: inline-grid; place-items: center; }
 .refresh:hover { color: #fff; background: var(--ok); border-color: var(--ok); }
 .refresh.spin { animation: spin 1s linear infinite; cursor: progress; }

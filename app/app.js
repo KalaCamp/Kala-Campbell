@@ -33,8 +33,8 @@
     const s = getStat(t.id), busy = refreshing.has(t.id);
     const text = s.figure
       ? `<span class="stat">Usage: ${esc(s.figure)} · ${esc(s.date || "date unknown")}</span>`
-      : `<span class="stat none-stat">Usage: no public figure · checked ${esc(s.checked)}</span>`;
-    return `<span class="stat-line">${text}</span>`;
+      : `<span class="stat none-stat">Usage: no public figure</span>`;
+    return `<span class="stat-line">${text}<span class="checked">Last checked ${esc(s.checked)}</span></span>`;
   }
   function refreshBtn(t) {
     const s = getStat(t.id), busy = refreshing.has(t.id);
