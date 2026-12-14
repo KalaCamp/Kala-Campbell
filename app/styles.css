@@ -323,7 +323,7 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .profile .hint { font-weight: 400; font-size: 12.5px; color: var(--muted); }
 
 /* StackHaven brand bar */
-.brandbar { background: #8b5cf6; padding: 10px 24px; position: relative; z-index: 11; }
+.brandbar { background: #8656f2; padding: 10px 24px; position: relative; z-index: 11; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .brandname { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 21px; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 1px 1px rgba(46, 16, 101, .35); }
 .brandname .mark { flex: none; filter: drop-shadow(0 1px 1px rgba(46, 16, 101, .3)); }
 .brandname:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
@@ -332,3 +332,7 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 #stackName { max-width: min(60vw, 620px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 .count-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 @media (max-width: 640px) { .brandbar { padding: 8px 14px; } }
+.brand-desc { margin: 0; padding-left: 20px; border-left: 1px solid rgba(255, 255, 255, .45); color: #fff; font-size: 13px; line-height: 1.4; flex: 1 1 360px; }
+.brandname { flex: none; }
+.title-row { margin-bottom: 12px; }
+@media (max-width: 640px) { .brand-desc { padding-left: 0; border-left: 0; font-size: 12.5px; } }
