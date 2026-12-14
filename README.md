@@ -25,3 +25,7 @@ A clickable visual map of the logos of companies that offer AI tools and integra
 All data lives in `app/data.js`. Add a tool as `[name, domain, description, optional URL]` under its category. Logos come from each company's favicon via the domain; a colored monogram shows if no logo is available.
 
 The AI market moves fast. Catalog last reviewed December 2026: verify pricing, terms and compliance claims with each vendor.
+
+## Logos
+
+About 210 logos are bundled in `app/logos/` from [simple-icons](https://simpleicons.org) (CC0) and [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT), so they show even offline. Regenerate with `scripts/build-logos.js` (fix wrong matches in `scripts/logo-overrides.json`). Other tools use the company's favicon when online, or a colored monogram. All logos are trademarks of their owners and shown only to identify each product.

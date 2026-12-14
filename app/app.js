@@ -18,32 +18,35 @@
 
   // ---- State ----
   const STORE = "ai-tool-map-stack-v1";
-  let stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").filter((id) => toolById[id]));
+  let stack = new Set();
+  try { stack = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").filter((id) => toolById[id])); } catch (e) { /* storage unavailable */ }
   let compare = [];
   let activeGroup = "all";
-  const saveStack = () => localStorage.setItem(STORE, JSON.stringify([...stack]));
+  const saveStack = () => { try { localStorage.setItem(STORE, JSON.stringify([...stack])); } catch (e) { /* storage unavailable */ } };
 
   // ---- Logos: company favicon, falling back to a colored monogram ----
   const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const initials = (n) => n.replace(/\(.*?\)/g, "").split(/[\s.&-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   function logo(t, cls = "") {
-    const src = "https://www.google.com/s2/favicons?sz=128&domain=" + encodeURIComponent(t.domain);
+    // Prefer a bundled logo file; otherwise the company's favicon from the web.
+    const local = (window.AI_LOGOS || {})[t.id];
+    const src = local || "https://www.google.com/s2/favicons?sz=128&domain=" + encodeURIComponent(t.domain);
     // The monogram shows until the real logo loads, and stays if it never does.
-    return `<span class="logo ${cls}" data-name="${esc(t.name)}" data-domain="${esc(t.domain)}"><b style="background:hsl(${hue(t.name)} 55% 45%)">${esc(initials(t.name))}</b><img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+    return `<span class="logo ${cls}" data-name="${esc(t.name)}" data-domain="${esc(t.domain)}"><b style="background:hsl(${hue(t.name)} 55% 45%)">${esc(initials(t.name))}</b><img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"${local ? ' data-local="1"' : ""}></span>`;
   }
   // Image events don't bubble, so listen in the capture phase.
   document.addEventListener("load", (e) => {
     const img = e.target;
     if (img instanceof HTMLImageElement && img.parentElement && img.parentElement.classList.contains("logo")) {
       // Google returns a tiny generic globe for unknown sites; treat anything under 32px as missing.
-      if (img.naturalWidth < 32 && !img.dataset.retry) return img.dispatchEvent(new Event("error"));
+      if (!img.dataset.local && img.naturalWidth < 32 && !img.dataset.retry) return img.dispatchEvent(new Event("error"));
       img.classList.add("ok");
     }
   }, true);
   document.addEventListener("error", (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.parentElement || !img.parentElement.classList.contains("logo")) return;
-    if (!img.dataset.retry) {
+    if (!img.dataset.retry && !img.dataset.local) {
       img.dataset.retry = "1";
       img.src = "https://icons.duckduckgo.com/ip3/" + img.parentElement.dataset.domain + ".ico";
       return;
