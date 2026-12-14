@@ -350,3 +350,7 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 /* "What I'm using" box: same light purple as the Use button hover (light theme; dark theme keeps its dark tint) */
 :root[data-theme=light] .using-box { background: #efe9ff; }
 @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .using-box { background: #efe9ff; } }
+/* Tool rows: soft yellow on hover */
+.row-main:hover, .row-main:focus-visible, .tile:hover, .tile:focus-visible { background: #fef9c3; }
+:root[data-theme=dark] .row-main:hover, :root[data-theme=dark] .row-main:focus-visible, :root[data-theme=dark] .tile:hover { background: #3a3518; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .row-main:hover, :root:not([data-theme=light]) .row-main:focus-visible, :root:not([data-theme=light]) .tile:hover { background: #3a3518; } }
