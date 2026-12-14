@@ -145,7 +145,28 @@
     </li>`;
   }
 
-  const LIMIT = 6;
+  const LIMIT = 5;
+
+  // Turn a usage figure into something sortable: its first number (K/M/B/T) and what it counts.
+  // People (users, developers, customers) rank above revenue, and revenue above other counts
+  // (queries, tokens, sites), because the units can't be compared directly.
+  function usageScore(t) {
+    const f = getStat(t.id).figure;
+    if (!f) return null;
+    const m = f.match(/(\$?)\s*([\d.,]+)\s*([KMBT])?/i);
+    if (!m) return null;
+    const value = parseFloat(m[2].replace(/,/g, "")) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[(m[3] || "").toUpperCase()] || 1);
+    const kind = /user|developer|customer|subscriber|people|member/i.test(f) && !m[1] ? 0 : (m[1] || /revenue|ARR/i.test(f)) ? 1 : 2;
+    return { kind, value };
+  }
+  // Tools with a published figure first, highest first; the rest keep the catalog's estimated order.
+  function rankCategory(list) {
+    return list.map((t, i) => ({ t, i, s: usageScore(t) })).sort((a, b) => {
+      if (a.s && b.s) return a.s.kind - b.s.kind || b.s.value - a.s.value;
+      if (a.s || b.s) return a.s ? -1 : 1;
+      return a.i - b.i;
+    }).map((x) => x.t);
+  }
   const expanded = new Set();
 
   function render() {
@@ -157,7 +178,7 @@
       let cats = "";
       for (const c of D.categories.filter((c) => c.group === g.id)) {
         if (essentialsOnly && !c.essential) continue;
-        const all = tools.filter((t) => t.cat === c.id);
+        const all = rankCategory(tools.filter((t) => t.cat === c.id));
         const list = all.filter((t) => matches(t, q));
         if (!list.length) continue;
         shown += list.length;
@@ -171,7 +192,7 @@
         const more = list.length > LIMIT && !q
           ? `<button class="more" data-act="more" data-id="${c.id}">${open ? "Show top " + LIMIT : "Show all " + list.length}</button>` : "";
         cats += `<section class="cat" id="cat-${c.id}">
-          <h3>${esc(c.name)} ${tag}</h3><p class="why">${esc(c.why)}</p>
+          <h3>${list.length > LIMIT && !q ? `<button class="chev ${open ? "open" : ""}" data-act="more" data-id="${c.id}" aria-expanded="${!!open}" aria-label="${open ? "Show top " + LIMIT : "Show all " + list.length}" title="${open ? "Collapse to top " + LIMIT : "Expand to all " + list.length}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<span class="chev-space"></span>`}${esc(c.name)} ${tag}</h3><p class="why">${esc(c.why)}</p>
           <hr class="keyline">
           <div class="using-box"><span class="label">What I'm using</span><div class="mine-list">${using}</div></div>
           <ol class="list">${visible.map((t) => row(t, all.indexOf(t) + 1)).join("")}</ol>${more}
@@ -181,7 +202,7 @@
     }
     $("#map").innerHTML = html;
     $("#empty").hidden = shown > 0;
-    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists are ranked by estimated adoption, most used first.`;
+    $("#stats").textContent = `Showing ${shown} of ${tools.length} tools across ${D.categories.length} categories. Lists rank tools with a published usage figure first (highest first; user counts above revenue), then the rest by estimated adoption.`;
     $("#stackCount").textContent = stack.size;
     renderTray();
   }
