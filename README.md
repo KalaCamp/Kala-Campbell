@@ -34,3 +34,5 @@ About 210 logos are bundled in `app/logos/` from [simple-icons](https://simpleic
 ## Usage stats
 
 Each tool row shows a published usage figure with its publication date (DD/MM/YY); the tool's detail view links the source. Figures are only included where the company or a reputable outlet published one (`stats` in `app/data.js`). Tools without one show "no public figure" with the date the catalog was last checked. The list order is a separate editorial estimate of adoption.
+
+The ↻ icon next to each usage line checks for a newer figure. In the Claude artifact preview it asks Claude to search the web and saves the result (figure, publication date, source, date checked) in that browser; opened anywhere else, it opens a news search for the tool so you can check by hand.

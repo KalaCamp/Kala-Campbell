@@ -15,11 +15,64 @@
     }
   }
   const toolById = Object.fromEntries(tools.map((t) => [t.id, t]));
-  const stats = D.stats || {};
-  // One line under each description: the published figure and its date, or that none was found.
-  const statLine = (t) => stats[t.id]
-    ? `<span class="stat">Usage: ${esc(stats[t.id][0])} · ${esc(stats[t.id][1])}</span>`
-    : `<span class="stat none-stat">Usage: no public figure · checked ${esc(D.statsChecked)}</span>`;
+  // ---- Usage stats: catalog figures, overridden by any the viewer has refreshed ----
+  const STATS_STORE = "ai-tool-map-stats-v1";
+  let refreshed = {};
+  try { refreshed = JSON.parse(localStorage.getItem(STATS_STORE) || "{}") || {}; } catch (e) { /* storage unavailable */ }
+  const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, "0")).join("/"); };
+  // Returns {figure, date, url, checked} or {figure: null, checked}.
+  function getStat(id) {
+    if (refreshed[id]) return refreshed[id];
+    const s = (D.stats || {})[id];
+    return s ? { figure: s[0], date: s[1], url: s[2], checked: D.statsChecked } : { figure: null, checked: D.statsChecked };
+  }
+  const refreshing = new Set();
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : "");
+  // One line under each description: the published figure and its date, or that none was found, plus a refresh icon.
+  function statLine(t) {
+    const s = getStat(t.id), busy = refreshing.has(t.id);
+    const text = s.figure
+      ? `<span class="stat">Usage: ${esc(s.figure)} · ${esc(s.date || "date unknown")}</span>`
+      : `<span class="stat none-stat">Usage: no public figure · checked ${esc(s.checked)}</span>`;
+    return `<span class="stat-line">${text}<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure${s.checked ? " (last checked " + esc(s.checked) + ")" : ""}" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button></span>`;
+  }
+
+  // Refresh: ask Claude (with web search) for the newest published figure when the page can;
+  // otherwise open a news search so the viewer can check for themselves.
+  let samplePromise = null;
+  const getSample = () => (samplePromise ||= (window.claude && window.claude.use ? window.claude.use("sample").catch(() => null) : Promise.resolve(null)));
+  async function refreshStat(id) {
+    const t = toolById[id];
+    const sample = await getSample();
+    let canSearch = false;
+    if (sample) { try { canSearch = !!(await sample.limits()).webSearch; } catch (e) { canSearch = false; } }
+    if (!canSearch) {
+      window.open("https://www.google.com/search?tbm=nws&q=" + encodeURIComponent(`"${t.name}" users OR "annual recurring revenue" OR "active users"`), "_blank", "noopener");
+      return;
+    }
+    refreshing.add(id); render(); rerenderDialog(id);
+    try {
+      const cur = getStat(id);
+      const prompt = `Find the most recent usage figure that ${t.name} (${t.domain}; ${t.desc}) or a reputable news outlet has published: for example active users, customers, queries, or annual recurring revenue. ` +
+        `Today is ${today()} (DD/MM/YY). The figure we have now is: ${cur.figure ? cur.figure + ", published " + cur.date : "none"}. ` +
+        `Only use a figure you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as DD/MM/YY or null, "url": the https source URL or null}.`;
+      const r = await sample.json(prompt, { webSearch: true });
+      const figure = r && typeof r.figure === "string" && r.figure.trim() ? r.figure.trim().slice(0, 120) : null;
+      const date = r && typeof r.date === "string" && /^\d{2}\/\d{2}\/\d{2}$/.test(r.date.trim()) ? r.date.trim() : null;
+      const url = safeUrl(r && r.url);
+      // Keep the existing figure if the search found nothing newer to show.
+      refreshed[id] = figure && url ? { figure, date, url, checked: today() } : { ...cur, checked: today() };
+      try { localStorage.setItem(STATS_STORE, JSON.stringify(refreshed)); } catch (e) { /* storage unavailable */ }
+    } catch (e) {
+      alertLine(id, e && e.code === "rate_limited" ? "Too many refreshes, try again in a minute" : "Couldn't refresh right now");
+    } finally {
+      refreshing.delete(id); render(); rerenderDialog(id);
+    }
+  }
+  const notes = {};
+  function alertLine(id, msg) { notes[id] = msg; setTimeout(() => { delete notes[id]; render(); }, 5000); }
+  let openToolId = null;
+  function rerenderDialog(id) { if (dlg.open && openToolId === id) showTool(id); }
 
   // ---- State ----
   const STORE = "ai-tool-map-stack-v1";
@@ -78,8 +131,9 @@
     return `<li class="${cls}">
       <button class="row-main" data-open="${esc(t.id)}" title="Open details (shift-click to compare)">
         <span class="rank">${rank}</span>${logo(t)}
-        <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span>${statLine(t)}</span>
+        <span class="row-text"><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span></span>
       </button>
+      <div class="row-stat">${statLine(t)}${notes[t.id] ? `<span class="note">${esc(notes[t.id])}</span>` : ""}</div>
       <button class="use ${using ? "on" : ""}" data-act="stack" data-id="${esc(t.id)}" aria-pressed="${using}">${using ? "✓ Using" : "Use"}</button>
     </li>`;
   }
@@ -135,14 +189,16 @@
   function open(html) { $("#dlgBody").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 
   function showTool(id) {
+    openToolId = id;
     const t = toolById[id], c = catById[t.cat], g = groupById[c.group];
     const alts = tools.filter((x) => x.cat === t.cat && x.id !== t.id);
     open(`
       <div class="detail-head">${logo(t, "lg")}<div><h2>${esc(t.name)}</h2><div class="meta">${esc(c.name)} · ${esc(g.name)}</div></div></div>
       <p class="desc">${esc(t.desc)}</p>
-      <p class="stat-detail">${stats[t.id]
-        ? `<strong>Usage:</strong> ${esc(stats[t.id][0])} <span class="muted">· published ${esc(stats[t.id][1])} · <a href="${esc(stats[t.id][2])}" target="_blank" rel="noopener noreferrer">source ↗</a></span>`
-        : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(D.statsChecked)}</span>`}</p>
+      <p class="stat-detail">${(() => { const st = getStat(t.id); return st.figure
+        ? `<strong>Usage:</strong> ${esc(st.figure)} <span class="muted">· published ${esc(st.date || "date unknown")}${safeUrl(st.url) ? ` · <a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""} · checked ${esc(st.checked)}</span>`
+        : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(st.checked)}</span>`; })()}
+        <button class="refresh ${refreshing.has(t.id) ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" title="Check for the latest figure" aria-label="Refresh usage figure" ${refreshing.has(t.id) ? "disabled" : ""}>↻</button></p>
       <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential ? " Most products need this covered before a public launch." : ""}</div>
       <div class="actions">
         <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(t.domain)} ↗</a>
@@ -159,7 +215,7 @@
       <table class="cmp">
         ${row("", (t) => `${logo(t)}<br><strong>${esc(t.name)}</strong>`)}
         ${row("What it is", (t) => esc(t.desc))}
-        ${row("Usage", (t) => stats[t.id] ? `${esc(stats[t.id][0])}<br><span class="muted">${esc(stats[t.id][1])} · <a href="${esc(stats[t.id][2])}" target="_blank" rel="noopener noreferrer">source ↗</a></span>` : `<span class="muted">No public figure</span>`)}
+        ${row("Usage", (t) => { const st = getStat(t.id); return st.figure ? `${esc(st.figure)}<br><span class="muted">${esc(st.date || "")}${safeUrl(st.url) ? ` · <a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""}</span>` : `<span class="muted">No public figure</span>`; })}
         ${row("Category", (t) => esc(catById[t.cat].name))}
         ${row("Stage", (t) => esc(groupById[catById[t.cat].group].name))}
         ${row("Website", (t) => `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.domain)} ↗</a>`)}
@@ -230,6 +286,7 @@
         if (dlg.open) ($("#dlgBody table") ? showCompare() : showTool(id));
         break;
       case "compare": toggleCompare(id); render(); showTool(id); break;
+      case "refresh": e.stopPropagation(); refreshStat(id); break;
       case "more": expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); break;
       case "uncompare": toggleCompare(id); render(); break;
       case "copy":

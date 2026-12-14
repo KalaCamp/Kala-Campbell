@@ -121,7 +121,10 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .mine .logo b { font-size: 9px; }
 .none { font-size: 13px; color: var(--warn); font-weight: 500; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.row { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; border-top: 1px solid var(--line); }
+.row .use { grid-row: 1 / span 2; grid-column: 2; }
+.row-stat { grid-column: 1; padding: 0 6px 9px 84px; margin-top: -5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row-main { grid-column: 1; }
 .row:first-child { border-top: 0; }
 .row.comparing .row-main { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row-main { flex: 1; display: flex; align-items: center; gap: 10px; padding: 9px 6px; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; border-radius: 8px; }
@@ -135,7 +138,16 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .use.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 .more { margin-top: 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px; }
 
-.row-text .stat { font-size: 11.5px; color: var(--ok); font-weight: 600; margin-top: 2px; }
-.row-text .stat.none-stat { color: var(--muted); font-weight: 400; font-style: italic; }
+.row-stat .stat { font-size: 11.5px; color: var(--ok); font-weight: 600; margin-top: 2px; }
+.row-stat .stat.none-stat { color: var(--muted); font-weight: 400; font-style: italic; }
 .stat-detail { font-size: 14px; margin: 0 0 6px; }
 .muted { color: var(--muted); }
+
+.stat-line { display: inline-flex; align-items: center; gap: 4px; }
+.refresh { border: 1px solid var(--line); background: var(--card); color: var(--muted); width: 22px; height: 22px; border-radius: 6px; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: inline-grid; place-items: center; }
+.refresh:hover { color: var(--accent); border-color: var(--accent); }
+.refresh.spin { animation: spin 1s linear infinite; cursor: progress; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .refresh.spin { animation: none; opacity: .5; } }
+.note { font-size: 11.5px; color: var(--warn); }
+.stat-detail { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
