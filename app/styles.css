@@ -144,8 +144,8 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .muted { color: var(--muted); }
 
 .stat-line { display: inline-flex; align-items: center; gap: 4px; }
-.refresh { border: 1px solid var(--line); background: var(--card); color: var(--muted); width: 22px; height: 22px; border-radius: 6px; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: inline-grid; place-items: center; }
-.refresh:hover { color: var(--accent); border-color: var(--accent); }
+.refresh { border: 1px solid var(--line); background: var(--card); color: var(--ok); width: 22px; height: 22px; border-radius: 50%; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: inline-grid; place-items: center; }
+.refresh:hover { color: #fff; background: var(--ok); border-color: var(--ok); }
 .refresh.spin { animation: spin 1s linear infinite; cursor: progress; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .refresh.spin { animation: none; opacity: .5; } }
