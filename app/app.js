@@ -439,13 +439,13 @@
     lastCanvas = info; lastMap = { m, list, info };
     open(`<h2>${esc(m.name)}</h2>
       <p class="muted">${m.updated ? "Saved " + ddmmyy(m.updated) : "Live · My Stack"} · ${m.tools.length} tools</p>
-      <div class="map-preview"><img class="infographic" src="${list.toDataURL("image/png")}" alt="Tool list for ${esc(m.name)}"><img class="infographic" src="${info.toDataURL("image/png")}" alt="Architecture infographic for ${esc(m.name)}"></div>
+      <div class="map-preview"><img class="infographic" src="${info.toDataURL("image/png")}" alt="Architecture infographic for ${esc(m.name)}"><img class="infographic" src="${list.toDataURL("image/png")}" alt="Tool list for ${esc(m.name)}"></div>
       <div class="actions end">
         <button class="btn ghost" data-act="dash-back">Back to dashboard</button>
         <button class="btn soft" data-act="map-edit" data-id="${esc(id)}">Edit</button>
         <button class="btn soft" data-act="mapdl-txt">List (.txt)</button>
         <button class="btn soft" data-act="mapdl-png">Infographic (.png)</button>
-        <button class="btn primary" data-act="mapdl-pdf">Download PDF (list + infographic)</button>
+        <button class="btn primary" data-act="mapdl-pdf">Download PDF (infographic + list)</button>
       </div>`);
   }
   let lastMap = null;
@@ -453,7 +453,7 @@
     const m = mapById(id); if (!m) return;
     btn.textContent = "Preparing…";
     const [list, info] = await mapCanvases(m);
-    saveFile(canvasToPdf([list, info]), `${fileSlug(m.name)}.pdf`, btn);
+    saveFile(canvasToPdf([info, list]), `${fileSlug(m.name)}.pdf`, btn);
   }
 
   // The list page: every category with picks (and essentials still empty), with each tool's link.
@@ -535,7 +535,7 @@
       case "map-delete": confirmDelete = id; renamingId = null; showDashboard("maps"); return true;
       case "map-delete-no": confirmDelete = null; showDashboard(); return true;
       case "map-delete-yes": maps = maps.filter((m) => m.id !== id); saveMaps(); if (editingId === id) setEditing(null); confirmDelete = null; showDashboard("maps"); return true;
-      case "mapdl-pdf": if (lastMap) saveFile(canvasToPdf([lastMap.list, lastMap.info]), `${fileSlug(lastMap.m.name)}.pdf`, el); return true;
+      case "mapdl-pdf": if (lastMap) saveFile(canvasToPdf([lastMap.info, lastMap.list]), `${fileSlug(lastMap.m.name)}.pdf`, el); return true;
       case "mapdl-png": if (lastMap) lastMap.info.toBlob((b) => saveFile(b, `${fileSlug(lastMap.m.name)}-infographic.png`, el), "image/png"); return true;
       case "mapdl-txt": if (lastMap) saveFile(new Blob([stackText(new Set(lastMap.m.tools), lastMap.m.name)], { type: "text/plain" }), `${fileSlug(lastMap.m.name)}-list.txt`, el); return true;
       case "map-save-changes": { const m = editing(); if (m) { m.tools = [...stack]; m.updated = new Date().toISOString(); saveMaps(); } showStack(); return true; }
