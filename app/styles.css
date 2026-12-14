@@ -347,3 +347,6 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .dash-btn::after { display: none; top: auto; bottom: 5px; left: 24px; }
 .dash-btn[data-sync=synced]::after, .dash-btn[data-sync=idle]::after, .dash-btn[data-sync=syncing]::after,
 .dash-btn[data-sync=offline]::after, .dash-btn[data-sync=error]::after { display: block; }
+/* "What I'm using" box: same light purple as the Use button hover (light theme; dark theme keeps its dark tint) */
+:root[data-theme=light] .using-box { background: #efe9ff; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .using-box { background: #efe9ff; } }
