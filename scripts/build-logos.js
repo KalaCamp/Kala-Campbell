@@ -17,7 +17,7 @@ const map={},miss=[];
 function lum(h){const n=parseInt(h,16);const r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255}
 for(const [cat,list] of Object.entries(D.tools)) for(const [name,domain] of list){
   const id=cat+':'+slug(name);
-  const keys=[];const o=OV[id]??OV[name];
+  const keys=[];const o=(id in OV)?OV[id]:OV[name];
   if(o===null){miss.push(id+' (skip)');continue}
   if(o) keys.push(...[].concat(o));
   const base=domain.split('.').slice(-2,-1)[0];
