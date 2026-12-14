@@ -11,7 +11,7 @@
   <header class="top">
     <div class="brand">
       <div class="title-row"><h1>AI Tool Map</h1><button id="readyScore" class="score" aria-label="AI launch readiness. Open my stack"></button></div>
-      <p class="sub">Every AI tool you need to build, launch and run a product, by category and industry.<br>Ranked by how widely each tool is used.</p>
+      <p class="sub">A comprehensive overview of AI tools available to build, launch and run a product, organized by category and industry.<br>Ranked by how widely each tool is used.</p>
     </div>
     <div class="controls">
       <input id="search" type="search" placeholder="Search tools, e.g. note taker, HIPAA, Claude" aria-label="Search tools" />
@@ -49,6 +49,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="confirmDlg" class="confirm-dlg" aria-labelledby="confirmTitle"></dialog>
 
   <script src="config.js"></script>
   <script src="cloud.js"></script>

@@ -45,12 +45,13 @@
   // otherwise open a news search so the viewer can check for themselves.
   let samplePromise = null;
   const getSample = () => (samplePromise ||= (window.claude && window.claude.use ? window.claude.use("sample").catch(() => null) : Promise.resolve(null)));
-  async function refreshStat(id) {
+  async function refreshStat(id, auto) {
     const t = toolById[id];
     const sample = await getSample();
     let canSearch = false;
     if (sample) { try { canSearch = !!(await sample.limits()).webSearch; } catch (e) { canSearch = false; } }
     if (!canSearch) {
+      if (auto) return false;
       window.open("https://www.google.com/search?tbm=nws&q=" + encodeURIComponent(`"${t.name}" users OR "annual recurring revenue" OR "active users"`), "_blank", "noopener");
       return;
     }
@@ -68,6 +69,7 @@
       refreshed[id] = figure && url ? { figure, date, url, checked: today() } : { ...cur, checked: today() };
       try { localStorage.setItem(STATS_STORE, JSON.stringify(refreshed)); } catch (e) { /* storage unavailable */ }
     } catch (e) {
+      if (auto) throw e;
       alertLine(id, e && e.code === "rate_limited" ? "Too many refreshes, try again in a minute" : "Couldn't refresh right now");
     } finally {
       refreshing.delete(id); render(); rerenderDialog(id);
@@ -324,7 +326,7 @@
   const nowISO = () => new Date().toISOString();
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
   const cleanTools = (list) => [...new Set((list || []).map((id) => MOVED[id] || id).filter((id) => toolById[id]))];
-  const BLANK_PROFILE = { photo: "", name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
+  const BLANK_PROFILE = { refresh: "manual", photo: "", name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
 
   let profile = { ...BLANK_PROFILE, ...load(PROFILE_STORE, {}) };
   let maps = [], activeId = null, dirty = new Set();
@@ -496,19 +498,17 @@
     const title = renamingId === m.id
       ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
       : `<h3><button class="linkish" data-act="map-view" data-id="${esc(m.id)}">${esc(m.name)}</button>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}${isOpen ? `<span class="tag open">Open</span>` : ""}</h3>`;
-    const del = confirmDelete === m.id
-      ? `<span class="confirm">Delete “${esc(m.name)}”${cloud.user ? " from all your devices" : ""}? This can't be undone. <button class="btn danger sm" data-act="map-delete-yes" data-id="${esc(m.id)}">Delete</button><button class="btn ghost sm" data-act="map-delete-no">Keep</button></span>` : "";
+    const trash = `<button class="icon-btn trash" data-act="map-delete" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="My Stack is your default stack and can't be deleted"` : `title="Delete ${esc(m.name)}"`} aria-label="Delete ${esc(m.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     return `<article class="map-card ${isOpen ? "editing" : ""}">
-      ${title}
+      <div class="card-top">${title}${trash}</div>
       <p class="map-meta">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
       <div class="meter sm"><div style="width:${r.pct}%"></div></div>
       <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
-      ${del || `<div class="map-actions">
+      ${`<div class="map-actions">
         ${isOpen ? `<button class="btn soft sm" data-act="back-stack">View</button>` : `<button class="btn soft sm" data-act="map-open" data-id="${esc(m.id)}">Open</button>`}
         ${m.isDefault ? "" : `<button class="btn soft sm" data-act="map-rename" data-id="${esc(m.id)}">Rename</button>`}
         <button class="btn soft sm" data-act="map-dup" data-id="${esc(m.id)}">Duplicate</button>
         <button class="btn soft sm" data-act="map-download" data-id="${esc(m.id)}" ${m.tools.length ? "" : "disabled"}>Download</button>
-        ${m.isDefault ? "" : `<button class="btn ghost soft sm" data-act="map-delete" data-id="${esc(m.id)}">Delete</button>`}
       </div>`}
     </article>`;
   }
@@ -564,6 +564,8 @@
         <label>Role<input name="role" value="${esc(profile.role)}" maxlength="80" autocomplete="organization-title"></label>
         <label>Industry focus<select name="industry"><option value="">Any industry</option>${inds.map((c) => `<option value="${c.id}" ${profile.industry === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
         <label>Theme<select name="theme">${[["system", "Match my device"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<option value="${v}" ${profile.theme === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="full-row">Automatic data refresh<select name="refresh">${REFRESH_OPTS.map(([v, l]) => `<option value="${v}" ${profile.refresh === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <span class="hint">${esc(refreshStatus())}${autoRefreshing ? "" : ` <button type="button" class="linkish inline" data-act="refresh-now">Refresh now</button>`}</span></label>
         <div class="actions end full"><span class="saved-note" id="profileSaved"></span><button class="btn primary">Save profile</button></div>
       </form>`;
     } else if (dashTab === "account") {
@@ -593,7 +595,8 @@
   function showNewStack() {
     view = "new";
     open(`<h2>New stack</h2>
-      <p class="muted">Name your stack and describe the app you're building. Claude reviews it, flags what's missing, and recommends tools to add, remove or swap, including hot new releases. The stack saves to your archive automatically.</p>
+      <p class="muted">Track all your tools. Start with an empty stack. It's saved to your archive automatically.</p>
+      <p class="muted small">Describe the app you're building and Claude will flag what's missing and recommend tools to add, remove or swap, including hot new releases.</p>
       <form class="newstack" data-form="newstack">
         <label>Name<input id="newName" name="name" maxlength="80" required value="${esc(uniqueName("Stack " + (live().length + 1)))}"></label>
         <label>Describe the app you want to build <span class="req">required</span><textarea name="brief" rows="4" minlength="20" maxlength="4000" required placeholder="e.g. A telehealth app where patients book video visits, an AI assistant summarizes symptoms for the doctor, and we bill insurance. US only, needs HIPAA."></textarea></label>
@@ -684,6 +687,7 @@
       profile = { ...profile, ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, String(v).trim()])), updated: nowISO(), dirty: true };
       if (!cloud.user) profile.email = String(email || "").trim();
       keep(PROFILE_STORE, profile); applyTheme(); renderHeader(); scheduleSync(); showDashboard("profile");
+      setTimeout(() => autoRefresh(false), 300);
       const n = $("#profileSaved"); if (n) n.textContent = cloud.user ? "Saved and syncing ✓" : "Saved ✓";
     } else if (kind === "rename") {
       const m = mapById(f.dataset.id);
@@ -739,6 +743,49 @@
       renderHeader(); showDashboard("account"); $("#dataNote").textContent = `Imported ${added.length} map${added.length === 1 ? "" : "s"} and your profile.`;
     }).catch(() => { const n = $("#dataNote"); if (n) n.textContent = "That file isn't an AI Tool Map backup."; });
   });
+
+  // ---- Automatic data refresh: re-checks usage figures on the schedule chosen in Profile settings ----
+  const REFRESH_OPTS = [["manual", "Manual refresh only"], ["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["version", "When the catalog version changes"]];
+  const REFRESH_STORE = "ai-tool-map-autorefresh-v1", CATALOG_VERSION = `${D.reviewed}|${D.statsChecked}`;
+  const DAY = 864e5, PERIOD = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY };
+  let autoState = load(REFRESH_STORE, { last: null, version: null, count: 0 }), autoRefreshing = false, autoNote = "";
+  function refreshDue() {
+    const mode = profile.refresh || "manual";
+    if (mode === "manual") return false;
+    if (mode === "version") return autoState.version !== CATALOG_VERSION;
+    return !autoState.last || Date.now() - new Date(autoState.last).getTime() >= PERIOD[mode];
+  }
+  function refreshStatus() {
+    const mode = profile.refresh || "manual";
+    if (autoRefreshing) return "Refreshing usage figures now…";
+    if (autoNote) return autoNote;
+    const last = autoState.last ? `Last automatic refresh ${ddmmyy(autoState.last)} (${autoState.count} tools).` : "No automatic refresh yet.";
+    if (mode === "manual") return "Use the ↻ button beside any usage figure to check it. " + (autoState.last ? last : "");
+    if (mode === "version") return `${last} Refreshes when the tool catalog is updated (now ${D.reviewed}).`;
+    const next = autoState.last ? ddmmyy(new Date(new Date(autoState.last).getTime() + PERIOD[mode]).toISOString()) : "on next open";
+    return `${last} Next: ${next}.`;
+  }
+  // Tools worth re-checking: everything in your stacks first, then every tool that has a published figure. Capped per run.
+  function refreshTargets() {
+    const ids = new Set();
+    live().forEach((m) => m.tools.forEach((id) => ids.add(id)));
+    Object.keys(D.stats || {}).concat(Object.keys(refreshed)).forEach((id) => { if (toolById[id]) ids.add(id); });
+    return [...ids].slice(0, 25);
+  }
+  async function autoRefresh(force) {
+    if (autoRefreshing || (!force && !refreshDue())) return;
+    const sample = await getSample();
+    let web = false; if (sample) { try { web = !!(await sample.limits()).webSearch; } catch (e) { web = false; } }
+    if (!web) { autoNote = "Automatic refresh needs Claude with web search, which isn't available here. Use the ↻ buttons to check figures yourself."; refreshView(); return; }
+    autoRefreshing = true; autoNote = ""; refreshView();
+    let n = 0;
+    for (const id of refreshTargets()) {
+      try { await refreshStat(id, true); n++; } catch (e) { if (e && e.code === "rate_limited") { autoNote = `Paused after ${n} tools: Claude's rate limit was reached. It will continue next time.`; break; } }
+    }
+    autoState = { last: nowISO(), version: CATALOG_VERSION, count: n }; keep(REFRESH_STORE, autoState);
+    autoRefreshing = false; refreshView();
+    if (n) toast(`Usage figures refreshed for ${n} tools.`);
+  }
 
   // ---- Profile photo: cropped to a small square JPEG in the browser ----
   const validPhoto = (p) => typeof p === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length < 200000;
@@ -893,6 +940,26 @@ ${FORMAT}`;
     saveStack(); render(); showAdvisor(m.id);
   }
 
+  function deleteMap(id) {
+    const m = mapById(id); if (!m || m.isDefault) return;
+    m.deleted = true; m.tools = []; m.chat = []; m.brief = ""; touch(m);
+    if (activeId === id) { activeId = defaultMap().id; persist(); useActive(); render(); }
+    renderHeader(); toast(`Deleted “${m.name}”.`);
+    if (dlg.open && view && view.startsWith("dash:")) showDashboard("maps", true);
+  }
+  // A small "Are you sure?" pop-up on top of whatever is open. Resolves true only on the confirm button.
+  function askConfirm({ title, body, ok }) {
+    const c = $("#confirmDlg");
+    c.innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="actions end"><button class="btn ghost" value="no">Cancel</button><button class="btn danger" value="yes">${esc(ok)}</button></div>`;
+    return new Promise((res) => {
+      const done = (v) => { c.close(); res(v); };
+      c.querySelectorAll("button").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); done(b.value === "yes"); }));
+      c.addEventListener("cancel", () => res(false), { once: true });
+      c.addEventListener("click", (e) => { if (e.target === c) done(false); }, { once: true });
+      c.showModal(); c.querySelector("button[value=no]").focus();
+    });
+  }
+
   let toastTimer;
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500); }
 
@@ -901,6 +968,7 @@ ${FORMAT}`;
       case "dash-tab": confirmDelete = null; renamingId = null; acctMsg = ""; showDashboard(id); return true;
       case "dash-back": showDashboard("maps"); return true;
       case "new-stack": showNewStack(); return true;
+      case "refresh-now": autoRefresh(true); return true;
       case "ask-claude": showAdvisor(activeMap().id); return true;
       case "advisor-recheck": { const m = mapById(id); if (m && !advising) runAdvisor(m); return true; }
       case "brief-edit": { const m = mapById(id); if (m) showBrief(m); return true; }
@@ -912,13 +980,14 @@ ${FORMAT}`;
       case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
       case "map-dup": { const m = mapById(id); if (m) newMap(uniqueName(m.name + " copy"), m.tools); showDashboard("maps"); return true; }
       case "map-download": downloadMap(id, el); return true;
-      case "map-delete": confirmDelete = id; renamingId = null; showDashboard("maps"); return true;
-      case "map-delete-no": confirmDelete = null; showDashboard(); return true;
-      case "map-delete-yes": {
-        const m = mapById(id);
-        if (m && !m.isDefault) { m.deleted = true; m.tools = []; touch(m); if (activeId === id) { activeId = defaultMap().id; persist(); useActive(); render(); } }
-        confirmDelete = null; showDashboard("maps"); return true;
+      case "map-delete": {
+        const m = mapById(id); if (!m || m.isDefault) return true;
+        renamingId = null;
+        askConfirm({ title: "Are you sure?", body: `Delete “${m.name}”${cloud.user ? " from all your devices" : ""}? Its tools, description and Claude chat go with it. This can't be undone.`, ok: "Delete stack" })
+          .then((yes) => { if (yes) deleteMap(id); });
+        return true;
       }
+      case "map-delete-no": confirmDelete = null; showDashboard(); return true;
       case "mapdl-pdf": if (lastMap) saveFile(canvasToPdf([lastMap.info, lastMap.list]), `${fileSlug(lastMap.m.name)}.pdf`, el); return true;
       case "mapdl-png": if (lastMap) lastMap.info.toBlob((b) => saveFile(b, `${fileSlug(lastMap.m.name)}-infographic.png`, el), "image/png"); return true;
       case "mapdl-txt": if (lastMap) saveFile(new Blob([stackText(new Set(lastMap.m.tools), lastMap.m.name)], { type: "text/plain" }), `${fileSlug(lastMap.m.name)}-list.txt`, el); return true;
@@ -1130,5 +1199,6 @@ ${FORMAT}`;
   renderNav();
   render();
   showStack(); // open on My Stack
+  setTimeout(() => autoRefresh(false), 3000); setInterval(() => autoRefresh(false), 60 * 60 * 1000);
   if (cloud.configured) cloud.init(onAuth).catch((e) => { syncErr = e.message; setSync("error", e.message); });
 })();

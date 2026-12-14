@@ -308,3 +308,17 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .chat-input { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: -24px; background: var(--card); padding: 10px 0; }
 .chat-input input { flex: 1 1 260px; }
 .brief-box .linkish.inline { font-size: 12.5px; }
+
+/* Archive delete icon and confirm pop-up */
+.card-top { display: flex; align-items: flex-start; gap: 8px; }
+.card-top h3, .card-top .rename { flex: 1; min-width: 0; }
+.icon-btn { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; display: inline-grid; place-items: center; padding: 0; margin: -4px -4px 0 0; }
+.icon-btn.trash:hover { color: #dc2626; background: #fee2e2; border-color: #fecaca; }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; background: none; color: var(--muted); border-color: transparent; }
+dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
+.confirm-dlg h3 { margin: 0 0 8px; font-size: 18px; }
+.confirm-dlg p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.confirm-dlg .actions { margin-top: 18px; }
+.profile .full-row { grid-column: 1 / -1; }
+.profile .full-row select { max-width: 360px; }
+.profile .hint { font-weight: 400; font-size: 12.5px; color: var(--muted); }
