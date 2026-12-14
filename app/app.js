@@ -268,6 +268,7 @@
       <div class="actions">
         <button class="btn" data-act="copy">Copy as text</button>
         ${stack.size ? `<button class="btn ghost" data-act="clearstack">Clear stack</button>` : ""}
+        <button class="btn primary" data-act="infographic">Infographic</button>
       </div>
       <p class="why" style="color:var(--muted);font-size:12px">Saved in this browser only.</p>`);
   }
@@ -319,6 +320,10 @@
       case "copy":
         navigator.clipboard.writeText(stackText()).then(() => { el.textContent = "Copied ✓"; }, () => { el.textContent = "Copy failed"; });
         break;
+      case "infographic": showInfographic(); break;
+      case "back-stack": showStack(); break;
+      case "dl-png": if (lastCanvas) lastCanvas.toBlob((b) => saveFile(b, "ai-stack-architecture.png", el), "image/png"); break;
+      case "dl-pdf": if (lastCanvas) saveFile(canvasToPdf(lastCanvas), "ai-stack-architecture.pdf", el); break;
       case "clearstack": stack.clear(); saveStack(); render(); showStack(); break;
       case "goto": dlg.close(); activeGroup = "all"; $("#essentials").checked = false; $("#search").value = ""; renderNav(); render(); break;
     }
@@ -331,6 +336,139 @@
   $("#clearCompare").addEventListener("click", () => { compare = []; render(); });
   $("#dlgClose").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+
+  // ---- Infographic: an architecture overview of the viewer's stack, drawn on a canvas ----
+  // Layers run from what users see down to the platform underneath, then the teams' tools.
+  const LAYERS = [
+    { name: "Experience & design", cats: ["design", "builders", "assistants"] },
+    { name: "Application & AI", cats: ["coding", "agents", "models"] },
+    { name: "Data & integrations", cats: ["databases", "vectors", "dataplat", "integrators"] },
+    { name: "Trust & money", cats: ["auth", "payments", "security", "compliance"] },
+    { name: "Ship & run", cats: ["testing", "hosting", "observe", "analytics"] },
+    { name: "Grow & support", cats: ["marketing", "sales", "support"] },
+    { name: "Content & team tools", cats: ["image", "video", "voice", "notetakers", "productivity", "bi", "hr"] },
+    { name: "Industry solutions", cats: D.categories.filter((c) => c.group === "industry").map((c) => c.id) },
+  ];
+  const LAYER_COLORS = ["#4f46e5", "#7c3aed", "#0891b2", "#dc2626", "#0f9d58", "#d97706", "#db2777", "#475569"];
+
+  function loadImg(src) {
+    return new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth || i.width ? i : null); i.onerror = () => res(null); i.src = src; });
+  }
+
+  async function drawInfographic() {
+    const W = 1600, PAD = 48, GAP = 14, LABEL_W = 190, BOX_H = 118;
+    const picked = (cid) => tools.filter((t) => t.cat === cid && stack.has(t.id));
+    // Each layer shows categories with picks, plus essential ones still empty.
+    const layers = LAYERS.map((l, i) => ({ ...l, color: LAYER_COLORS[i],
+      cats: l.cats.filter((cid) => picked(cid).length || catById[cid].essential) })).filter((l) => l.cats.length);
+    const rowsFor = (l) => Math.ceil(l.cats.length / 4);
+    const H = PAD * 2 + 120 + layers.reduce((h, l) => h + rowsFor(l) * (BOX_H + GAP) + 22, 0) + 40;
+    const SCALE = 2; // draw at 2x so the PNG and PDF stay sharp when zoomed or printed
+    const cv = document.createElement("canvas"); cv.width = W * SCALE; cv.height = H * SCALE;
+    const g = cv.getContext("2d"); g.scale(SCALE, SCALE);
+    const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+    // Title block
+    const essentials = D.categories.filter((c) => c.essential);
+    const covered = essentials.filter((c) => picked(c.id).length).length;
+    g.fillStyle = "#161a23"; g.font = `700 40px ${FONT}`; g.fillText("My AI product stack", PAD, PAD + 36);
+    g.fillStyle = "#5d6475"; g.font = `400 20px ${FONT}`;
+    g.fillText(`Architecture overview · ${stack.size} tools · ${covered} of ${essentials.length} launch essentials covered · ${today()}`, PAD, PAD + 72);
+    // readiness bar
+    g.fillStyle = "#e3e6ee"; roundRect(g, W - PAD - 320, PAD + 14, 320, 14, 7); g.fill();
+    g.fillStyle = "#0f9d58"; roundRect(g, W - PAD - 320, PAD + 14, Math.max(14, 320 * covered / essentials.length), 14, 7); g.fill();
+    g.fillStyle = "#5d6475"; g.font = `600 15px ${FONT}`; g.textAlign = "right"; g.fillText("Launch readiness", W - PAD, PAD + 52); g.textAlign = "left";
+
+    // Preload logos that are bundled with the app (remote favicons can't be drawn safely).
+    const logoImgs = {};
+    await Promise.all([...stack].map(async (id) => { const src = (window.AI_LOGOS || {})[id]; if (src) logoImgs[id] = await loadImg(src); }));
+
+    let y = PAD + 120;
+    const boxW = (W - PAD * 2 - LABEL_W - GAP * 3) / 4;
+    for (const l of layers) {
+      const rows = rowsFor(l), h = rows * (BOX_H + GAP) - GAP;
+      // layer band
+      g.fillStyle = l.color + "12"; roundRect(g, PAD, y - 8, W - PAD * 2, h + 16, 16); g.fill();
+      g.fillStyle = l.color; roundRect(g, PAD, y - 8, 8, h + 16, 4); g.fill();
+      g.font = `700 19px ${FONT}`; wrapText(g, l.name, PAD + 24, y + 22, LABEL_W - 36, 24);
+      l.cats.forEach((cid, i) => {
+        const c = catById[cid], x = PAD + LABEL_W + (i % 4) * (boxW + GAP), by = y + Math.floor(i / 4) * (BOX_H + GAP);
+        const list = picked(cid);
+        g.fillStyle = "#ffffff"; roundRect(g, x, by, boxW, BOX_H, 12); g.fill();
+        g.lineWidth = 2; g.strokeStyle = list.length ? l.color : "#c9ced8";
+        g.setLineDash(list.length ? [] : [7, 6]); roundRect(g, x, by, boxW, BOX_H, 12); g.stroke(); g.setLineDash([]);
+        g.fillStyle = "#5d6475"; g.font = `600 14px ${FONT}`; g.fillText(ellipsis(g, c.name, boxW - 28), x + 14, by + 24);
+        if (!list.length) { g.fillStyle = "#d97706"; g.font = `italic 500 16px ${FONT}`; g.fillText("No solution selected", x + 14, by + 66); return; }
+        list.slice(0, 3).forEach((t, k) => {
+          const tx = x + 14, ty = by + 38 + k * 26;
+          drawLogo(g, t, logoImgs[t.id], tx, ty, 20);
+          g.fillStyle = "#161a23"; g.font = `600 16px ${FONT}`; g.fillText(ellipsis(g, t.name, boxW - 60), tx + 28, ty + 16);
+        });
+        if (list.length > 3) { g.fillStyle = "#5d6475"; g.font = `500 13px ${FONT}`; g.fillText(`+${list.length - 3} more`, x + boxW - 70, by + 24); }
+      });
+      y += h + GAP + 22;
+    }
+    g.fillStyle = "#9aa0ad"; g.font = `400 14px ${FONT}`;
+    g.fillText("Dashed boxes are launch-essential categories with no tool chosen yet. Made with AI Tool Map.", PAD, H - PAD + 10);
+    return cv;
+  }
+  function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function ellipsis(g, s, max) { if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
+  function wrapText(g, s, x, y, max, lh) { let line = ""; for (const w of s.split(" ")) { const t = line ? line + " " + w : w; if (g.measureText(t).width > max && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } g.fillText(line, x, y); }
+  function drawLogo(g, t, img, x, y, s) {
+    g.fillStyle = "#ffffff"; roundRect(g, x, y, s, s, 5); g.fill();
+    if (img) { g.drawImage(img, x + 1, y + 1, s - 2, s - 2); return; }
+    g.fillStyle = `hsl(${hue(t.name)} 55% 45%)`; roundRect(g, x, y, s, s, 5); g.fill();
+    g.fillStyle = "#fff"; g.font = `700 ${Math.round(s * 0.45)}px sans-serif`; g.textAlign = "center"; g.fillText(initials(t.name), x + s / 2, y + s * 0.68); g.textAlign = "left";
+  }
+
+  // A one-page PDF holding the picture as a JPEG; small enough to need no library.
+  function canvasToPdf(cv) {
+    const jpg = atob(cv.toDataURL("image/jpeg", 0.92).split(",")[1]);
+    const pw = 842, ph = Math.round(842 * cv.height / cv.width); // A4-width landscape page, height to fit
+    const enc = new TextEncoder(), parts = [], offsets = [];
+    let len = 0;
+    const push = (s) => { const b = typeof s === "string" ? enc.encode(s) : s; parts.push(b); len += b.length; };
+    const bin = new Uint8Array(jpg.length); for (let i = 0; i < jpg.length; i++) bin[i] = jpg.charCodeAt(i);
+    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    push("%PDF-1.4\n");
+    const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n`); body(); push("\nendobj\n"); };
+    obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+    obj(3, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+    obj(4, () => { push(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n`); push(bin); push("\nendstream"); });
+    obj(5, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    const xref = len;
+    push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map((n) => String(offsets[n]).padStart(10, "0") + " 00000 n \n").join("")}`);
+    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  let downloadsPromise = null;
+  const getDownloads = () => (downloadsPromise ||= (window.claude && window.claude.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null)));
+  async function saveFile(blob, filename, btn) {
+    const dl = await getDownloads();
+    try {
+      if (dl) { await dl.save({ filename, data: blob }); }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+      btn.textContent = "Saved ✓";
+    } catch (e) { btn.textContent = "Download didn't go through"; }
+  }
+
+  let lastCanvas = null;
+  async function showInfographic() {
+    open(`<h2>Stack architecture</h2><p class="muted">Drawing your stack…</p>`);
+    lastCanvas = await drawInfographic();
+    const url = lastCanvas.toDataURL("image/png");
+    open(`<h2>Stack architecture</h2>
+      <img class="infographic" src="${url}" alt="Architecture overview of my AI tool stack, layered from experience down to platform">
+      <div class="actions">
+        <button class="btn primary" data-act="dl-png">Download PNG</button>
+        <button class="btn" data-act="dl-pdf">Download PDF</button>
+        <button class="btn ghost" data-act="back-stack">Back to my stack</button>
+      </div>`);
+  }
 
   $("#reviewed").textContent = D.reviewed;
   renderNav();
