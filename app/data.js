@@ -52,7 +52,7 @@ window.AI_MAP = {
     { id: "assistants",  group: "design", name: "AI assistants & research", why: "General-purpose chat assistants for research, writing and planning." },
     { id: "design",      group: "design", name: "Design, prototyping & sites", why: "Turn ideas into screens, prototypes and marketing sites." },
 
-    { id: "coding",      group: "build", name: "AI coding agents & IDEs", essential: true, why: "Agents and editors that write, refactor and review real code in your repo. Best when you want full control of the codebase." },
+    { id: "coding",      group: "build", name: "AI coding agents & IDEs", essential: true, why: "Agents and editors that write, refactor and review code in your repo, with full control of the codebase." },
     { id: "builders",    group: "build", name: "AI app builders (prompt to app)", why: "Describe an app in plain language and get a hosted, working product. Fastest path to a prototype or MVP." },
     { id: "models",      group: "build", name: "Model APIs & platforms", essential: true, why: "The LLM and model providers your product calls through an API." },
     { id: "agents",      group: "build", name: "Agent frameworks & protocols", why: "Libraries and standards for building multi-step AI agents and tool use." },

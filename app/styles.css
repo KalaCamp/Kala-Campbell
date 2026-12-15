@@ -397,3 +397,4 @@ h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 .cat-head { margin: -14px -14px 12px; padding: 14px 14px 2px; background: var(--cat-head); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
 :root[data-theme=dark] .using-box { background: #1f232e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .using-box { background: #1f232e; } }
+.cat-head { min-height: 115px; box-sizing: border-box; }
