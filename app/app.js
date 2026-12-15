@@ -28,8 +28,9 @@
   // Returns {figure, date, url, checked} or {figure: null, checked}.
   function getStat(id) {
     if (refreshed[id]) return refreshed[id];
-    const s = (D.stats || {})[id];
-    return s ? { figure: s[0], date: s[1], url: s[2], checked: D.statsChecked } : { figure: null, checked: D.statsChecked };
+    const s = (D.stats || {})[id], rel = (D.releases || {})[id];
+    const release = rel ? { name: rel[0], date: rel[1], url: rel[2] } : null;
+    return s ? { figure: s[0], date: s[1], url: s[2], release, checked: D.statsChecked } : { figure: null, release, checked: D.statsChecked };
   }
   const refreshing = new Set();
   const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : "");
@@ -39,11 +40,14 @@
     const text = s.figure
       ? `<span class="stat">Usage: ${esc(s.figure)} · ${esc(s.date || "date unknown")}</span>`
       : `<span class="stat none-stat">Usage: no public figure</span>`;
-    return `<span class="stat-line">${text}<span class="checked">Last checked ${esc(s.checked)}</span></span>`;
+    const rel = s.release && s.release.name
+      ? `<span class="release">Latest release: ${esc(s.release.name)}${s.release.date ? ` · ${esc(s.release.date)}` : ""}</span>`
+      : `<span class="release none-stat">Latest release: ${s.releaseChecked ? "none published" : "not checked yet"}</span>`;
+    return `<span class="stat-line">${text}${rel}<span class="checked">Last checked ${esc(s.checked)}</span></span>`;
   }
   function refreshBtn(t) {
     const s = getStat(t.id), busy = refreshing.has(t.id);
-    return `<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" data-tip="Refresh data" aria-label="Refresh usage figure for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button>`;
+    return `<button class="refresh ${busy ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" data-tip="Refresh data" aria-label="Refresh usage figure and latest release for ${esc(t.name)}" ${busy ? "disabled" : ""}>↻</button>`;
   }
 
   // Refresh: ask Claude (with web search) for the newest published figure when the page can;
@@ -70,13 +74,19 @@
       const cur = getStat(id);
       const prompt = `Find the most recent usage figure that ${t.name} (${t.domain}; ${t.desc}) or a reputable news outlet has published: Prefer the total number of users (active users, customers or developers); only if no user count exists, give another figure such as annual recurring revenue. ` +
         `Today is ${today()} (MM/DD/YYYY). The figure we have now is: ${cur.figure ? cur.figure + ", published " + cur.date : "none"}. ` +
-        `Only use a figure you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as MM/DD/YYYY or null, "url": the https source URL or null}.`;
+        `Also find the latest release or version of ${t.name} that the company has announced (for example a new model, a version number or a named product update), from its changelog, release notes, blog or a reputable news outlet. ` +
+        `Only use a figure or release you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as MM/DD/YYYY or null, "url": the https source URL or null, ` +
+        `"release": short name of the latest release like "v2.4" or "GPT-5.2" or null, "releaseDate": its release date as MM/DD/YYYY or null, "releaseUrl": the https source URL for the release or null}.`;
       const r = await sample.json(prompt, { webSearch: true });
       const figure = r && typeof r.figure === "string" && r.figure.trim() ? r.figure.trim().slice(0, 120) : null;
       const date = r && typeof r.date === "string" && /^\d{2}\/\d{2}\/\d{4}$/.test(r.date.trim()) ? r.date.trim() : null;
       const url = safeUrl(r && r.url);
       // Keep the existing figure if the search found nothing newer to show.
-      refreshed[id] = figure && url ? { figure, date, url, checked: today() } : { ...cur, checked: today() };
+      const relName = r && typeof r.release === "string" && r.release.trim() ? r.release.trim().slice(0, 60) : null;
+      const relDate = r && typeof r.releaseDate === "string" && /^\d{2}\/\d{2}\/\d{4}$/.test(r.releaseDate.trim()) ? r.releaseDate.trim() : null;
+      const relUrl = safeUrl(r && r.releaseUrl);
+      const release = relName && relUrl ? { name: relName, date: relDate, url: relUrl } : cur.release || null;
+      refreshed[id] = { ...(figure && url ? { figure, date, url } : cur), release, releaseChecked: today(), checked: today() };
       try { localStorage.setItem(STATS_STORE, JSON.stringify(refreshed)); } catch (e) { /* storage unavailable */ }
     } catch (e) {
       if (auto) throw e;
@@ -248,6 +258,9 @@
       <p class="stat-detail">${(() => { const st = getStat(t.id); return st.figure
         ? `<strong>Usage:</strong> ${esc(st.figure)} <span class="muted">· published ${esc(st.date || "date unknown")}${safeUrl(st.url) ? ` · <a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""} · checked ${esc(st.checked)}</span>`
         : `<strong>Usage:</strong> <span class="muted">no public figure found · checked ${esc(st.checked)}</span>`; })()}
+        <br>${(() => { const rl = getStat(t.id).release; return rl && rl.name
+          ? `<strong>Latest release:</strong> ${esc(rl.name)} <span class="muted">${rl.date ? `· released ${esc(rl.date)}` : ""}${safeUrl(rl.url) ? ` · <a href="${esc(rl.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ""}</span>`
+          : `<strong>Latest release:</strong> <span class="muted">${getStat(t.id).releaseChecked ? "none published" : "not checked yet. Use ↻ to check"}</span>`; })()}
         <button class="refresh ${refreshing.has(t.id) ? "spin" : ""}" data-act="refresh" data-id="${esc(t.id)}" data-tip="Refresh data" aria-label="Refresh usage figure" ${refreshing.has(t.id) ? "disabled" : ""}>↻</button></p>
       <div class="callout"><strong>Why this category matters:</strong> ${esc(c.why)}${c.essential === true ? " Most products need this covered before a public launch." : c.essential === "ai" ? " Essential before launch if your product calls an AI model." : ""}</div>
       <div class="actions">

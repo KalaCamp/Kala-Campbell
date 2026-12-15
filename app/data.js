@@ -21,6 +21,9 @@ window.AI_MAP = {
 
   // Published usage figures: tool id -> [figure, date published (MM/DD/YYYY), source URL].
   // Only figures a company or reputable outlet published are listed. Tools without one show "No public usage figure".
+  // Latest release per tool: tool id -> [release name, release date (MM/DD/YYYY), source URL].
+  // Only releases confirmed in a changelog, release notes or news source. Others are filled by the ↻ refresh (Claude + web search).
+  releases: {},
   statsChecked: "12/14/2026",
   stats: {
     "assistants:chatgpt": ["900M weekly active users", "02/27/2026", "https://techcrunch.com/2026/02/27/chatgpt-reaches-900m-weekly-active-users"],
