@@ -386,3 +386,6 @@ button.brandname:hover .brand-logo { transform: scale(1.03); }
 .ov-cat.opt:hover { background: #ebebef; }
 .ov-cat.opt .ov-dot { background: #9ca3af; }
 .ov-cat.opt .ov-n { color: #6b7280; }
+.card-icons { display: flex; gap: 2px; flex: none; margin: -4px -4px 0 0; }
+.card-icons .icon-btn { margin: 0; }
+.icon-btn.edit:hover { color: #6d28d9; background: #efe9ff; border-color: #ddd6fe; }

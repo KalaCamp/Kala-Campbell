@@ -503,16 +503,15 @@
     const logos = m.tools.slice(0, 8).map((id) => logo(toolById[id])).join("") + (m.tools.length > 8 ? `<span class="more-count">+${m.tools.length - 8}</span>` : "");
     const title = renamingId === m.id
       ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
-      : `<h3><button class="linkish" data-act="map-view" data-id="${esc(m.id)}">${esc(m.name)}</button>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}${isOpen ? `<span class="tag open">Open</span>` : ""}</h3>`;
+      : `<h3><button class="linkish" data-act="map-open" data-id="${esc(m.id)}" title="Open ${esc(m.name)}">${esc(m.name)}</button>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}${isOpen ? `<span class="tag open">Open</span>` : ""}</h3>`;
     const trash = `<button class="icon-btn trash" data-act="map-delete" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="My Stack is your default stack and can't be deleted"` : `title="Delete ${esc(m.name)}"`} aria-label="Delete ${esc(m.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const pencil = renamingId === m.id ? "" : `<button class="icon-btn edit" data-act="map-rename" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="My Stack is your default stack and keeps its name"` : `title="Rename ${esc(m.name)}"`} aria-label="Rename ${esc(m.name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
     return `<article class="map-card ${isOpen ? "editing" : ""}">
-      <div class="card-top">${title}${trash}</div>
+      <div class="card-top">${title}<div class="card-icons">${pencil}${trash}</div></div>
       <p class="map-meta">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
       <div class="meter sm"><div style="width:${r.pct}%"></div></div>
       <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
       ${`<div class="map-actions">
-        ${isOpen ? `<button class="btn soft sm" data-act="back-stack">View</button>` : `<button class="btn soft sm" data-act="map-open" data-id="${esc(m.id)}">Open</button>`}
-        ${m.isDefault ? "" : `<button class="btn soft sm" data-act="map-rename" data-id="${esc(m.id)}">Rename</button>`}
         <button class="btn soft sm" data-act="map-dup" data-id="${esc(m.id)}">Duplicate</button>
         <button class="btn soft sm" data-act="map-download" data-id="${esc(m.id)}" ${m.tools.length ? "" : "disabled"}>Download</button>
       </div>`}
@@ -590,7 +589,7 @@
       const list = live().sort((a, b) => (b.isDefault - a.isDefault) || (b.updated > a.updated ? 1 : -1));
       body = `<div class="map-grid">${list.map(mapCard).join("")}</div>
         <div class="actions"><button class="btn primary sm" data-act="new-stack">+ New stack</button></div>
-        <p class="muted small">Every stack saves itself as you mark tools${cloud.user ? " and syncs to your other devices" : ""}. Open a map to make it the stack you're editing.</p>`;
+        <p class="muted small">Every stack saves itself as you mark tools${cloud.user ? " and syncs to your other devices" : ""}. Click a stack's name to open it.</p>`;
     }
     const st = dlg.scrollTop;
     open(`<h2>${hello}</h2>${tabs}${body}`);
