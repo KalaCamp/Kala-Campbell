@@ -357,8 +357,9 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 
 /* Brand mark overview pop-up */
 button.brandname { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
-button.brandname:hover .mark { transform: scale(1.06); }
-.brandname .mark { transition: transform .12s; }
+button.brandname:hover .brand-logo { transform: scale(1.03); }
+.brandname .brand-logo { display: block; height: 40px; width: auto; transition: transform .12s; }
+@media (max-width: 640px) { .brandname .brand-logo { height: 32px; } }
 .ov-head h2 { margin: 0 0 4px; }
 .ov-head p { margin: 0 0 8px; }
 .ov-legend { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
