@@ -12,9 +12,9 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) { --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
+  :root:not([data-theme=light]) { --heading: var(--ink); --cat-head: #1f232e; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
 }
-:root[data-theme=dark] { --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
+:root[data-theme=dark] { --heading: var(--ink); --cat-head: #1f232e; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 
@@ -173,7 +173,7 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top:
 .cat-title { flex: 1; min-width: 0; line-height: 1.3; }
 .badge-row { margin: 5px 0 0 24px; }
 .badge-row .tag { display: inline-block; }
-.cat > .why { margin-left: 24px; }
+.cat-head > .why { margin-left: 24px; }
 
 .infographic { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; background: #fff; }
 .btn.soft:hover { background: #efe9ff; border-color: #c4b5fd; color: #3b2a7a; }
@@ -389,3 +389,9 @@ button.brandname:hover .brand-logo { transform: scale(1.03); }
 .card-icons { display: flex; gap: 2px; flex: none; margin: -4px -4px 0 0; }
 .card-icons .icon-btn { margin: 0; }
 .icon-btn.edit:hover { color: #6d28d9; background: #efe9ff; border-color: #ddd6fe; }
+
+/* Category header band + heading color */
+:root { --heading: #0f1c35; --cat-head: #f1f2f5; }
+h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
+.stack-title:hover { color: var(--accent); }
+.cat-head { margin: -14px -14px 12px; padding: 14px 14px 2px; background: var(--cat-head); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }

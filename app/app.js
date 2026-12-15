@@ -208,8 +208,7 @@
         const more = list.length > LIMIT && !q
           ? `<button class="more" data-act="more" data-id="${c.id}">${open ? "Show top " + LIMIT : "Show all " + list.length}</button>` : "";
         cats += `<section class="cat" id="cat-${c.id}">
-          <h3>${list.length > LIMIT && !q ? `<button class="chev ${open ? "open" : ""}" data-act="more" data-id="${c.id}" aria-expanded="${!!open}" aria-label="${open ? "Show top " + LIMIT : "Show all " + list.length}" title="${open ? "Collapse to top " + LIMIT : "Expand to all " + list.length}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<span class="chev-space"></span>`}<span class="cat-title">${esc(c.name)}</span></h3>${tag ? `<div class="badge-row">${tag}</div>` : ""}<p class="why">${esc(c.why)}</p>
-          <hr class="keyline">
+          <div class="cat-head"><h3>${list.length > LIMIT && !q ? `<button class="chev ${open ? "open" : ""}" data-act="more" data-id="${c.id}" aria-expanded="${!!open}" aria-label="${open ? "Show top " + LIMIT : "Show all " + list.length}" title="${open ? "Collapse to top " + LIMIT : "Expand to all " + list.length}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<span class="chev-space"></span>`}<span class="cat-title">${esc(c.name)}</span></h3>${tag ? `<div class="badge-row">${tag}</div>` : ""}<p class="why">${esc(c.why)}</p></div>
           <div class="using-box"><span class="label">What I'm using</span><div class="mine-list">${using}</div></div>
           <ol class="list">${visible.map((t) => row(t, all.indexOf(t) + 1)).join("")}</ol>${more}
         </section>`;
