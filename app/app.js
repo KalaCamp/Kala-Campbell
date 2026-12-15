@@ -19,7 +19,12 @@
   const STATS_STORE = "ai-tool-map-stats-v1";
   let refreshed = {};
   try { refreshed = JSON.parse(localStorage.getItem(STATS_STORE) || "{}") || {}; } catch (e) { /* storage unavailable */ }
-  const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, "0")).join("/"); };
+  // All dates show as MM/DD/YYYY.
+  const mdy = (d) => [d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear();
+  const today = () => mdy(new Date());
+  // Figures saved by earlier versions used DD/MM/YY: convert them once.
+  const fromDMY = (v) => { const m = typeof v === "string" && v.match(/^(\d{2})\/(\d{2})\/(\d{2})$/); return m ? `${m[2]}/${m[1]}/20${m[3]}` : v; };
+  Object.values(refreshed).forEach((r) => { if (r && typeof r === "object") { r.date = fromDMY(r.date); r.checked = fromDMY(r.checked); } });
   // Returns {figure, date, url, checked} or {figure: null, checked}.
   function getStat(id) {
     if (refreshed[id]) return refreshed[id];
@@ -64,11 +69,11 @@
     try {
       const cur = getStat(id);
       const prompt = `Find the most recent usage figure that ${t.name} (${t.domain}; ${t.desc}) or a reputable news outlet has published: Prefer the total number of users (active users, customers or developers); only if no user count exists, give another figure such as annual recurring revenue. ` +
-        `Today is ${today()} (DD/MM/YY). The figure we have now is: ${cur.figure ? cur.figure + ", published " + cur.date : "none"}. ` +
-        `Only use a figure you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as DD/MM/YY or null, "url": the https source URL or null}.`;
+        `Today is ${today()} (MM/DD/YYYY). The figure we have now is: ${cur.figure ? cur.figure + ", published " + cur.date : "none"}. ` +
+        `Only use a figure you found in a source; never estimate. Reply with JSON only: {"figure": short figure like "5M weekly active users" or null if none was published, "date": publication date as MM/DD/YYYY or null, "url": the https source URL or null}.`;
       const r = await sample.json(prompt, { webSearch: true });
       const figure = r && typeof r.figure === "string" && r.figure.trim() ? r.figure.trim().slice(0, 120) : null;
-      const date = r && typeof r.date === "string" && /^\d{2}\/\d{2}\/\d{2}$/.test(r.date.trim()) ? r.date.trim() : null;
+      const date = r && typeof r.date === "string" && /^\d{2}\/\d{2}\/\d{4}$/.test(r.date.trim()) ? r.date.trim() : null;
       const url = safeUrl(r && r.url);
       // Keep the existing figure if the search found nothing newer to show.
       refreshed[id] = figure && url ? { figure, date, url, checked: today() } : { ...cur, checked: today() };
@@ -372,7 +377,7 @@
   function saveStack() { const m = activeMap(); m.tools = [...stack]; touch(m); }
 
   let authEmail = "", dashTab = "maps", renamingId = null, confirmDelete = null, view = null, acctMsg = "", acctBusy = false, authMode = "signin";
-  const ddmmyy = (iso) => { const d = new Date(iso); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((n) => String(n).padStart(2, "0")).join("/"); };
+  const fmtDate = (iso) => mdy(new Date(iso));
   const fileSlug = (s) => slug(s) || "stack-map";
   const readiness = (s) => { const e = essentialList(s); const covered = e.filter((c) => tools.some((t) => t.cat === c.id && s.has(t.id))).length; return { covered, total: e.length, pct: e.length ? Math.round(covered / e.length * 100) : 0 }; };
   function uniqueName(base) {
@@ -508,7 +513,7 @@
     const pencil = renamingId === m.id ? "" : `<button class="icon-btn edit" data-act="map-rename" data-id="${esc(m.id)}" title="Rename ${esc(m.name)}" aria-label="Rename ${esc(m.name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
     return `<article class="map-card ${isOpen ? "editing" : ""}">
       <div class="card-top">${title}<div class="card-icons">${pencil}${trash}</div></div>
-      <p class="map-meta">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
+      <p class="map-meta">Saved ${fmtDate(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
       <div class="meter sm"><div style="width:${r.pct}%"></div></div>
       <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
       ${`<div class="map-actions">
@@ -686,7 +691,7 @@
     if (view !== "map:" + id) return;
     lastCanvas = info; lastMap = { m, list, info };
     open(`<h2>${esc(m.name)}</h2>
-      <p class="muted">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tools</p>
+      <p class="muted">Saved ${fmtDate(m.updated)} · ${m.tools.length} tools</p>
       <div class="map-preview"><img class="infographic" src="${info.toDataURL("image/png")}" alt="Architecture infographic for ${esc(m.name)}"><img class="infographic" src="${list.toDataURL("image/png")}" alt="Tool list for ${esc(m.name)}"></div>
       <div class="actions end">
         <button class="btn ghost" data-act="dash-back">Back to dashboard</button>
@@ -826,10 +831,10 @@
     const mode = profile.refresh || "manual";
     if (autoRefreshing) return "Refreshing usage figures now…";
     if (autoNote) return autoNote;
-    const last = autoState.last ? `Last automatic refresh ${ddmmyy(autoState.last)} (${autoState.count} tools).` : "No automatic refresh yet.";
+    const last = autoState.last ? `Last automatic refresh ${fmtDate(autoState.last)} (${autoState.count} tools).` : "No automatic refresh yet.";
     if (mode === "manual") return "Use the ↻ button beside any usage figure to check it. " + (autoState.last ? last : "");
     if (mode === "version") return `${last} Refreshes when the tool catalog is updated (now ${D.reviewed}).`;
-    const next = autoState.last ? ddmmyy(new Date(new Date(autoState.last).getTime() + PERIOD[mode]).toISOString()) : "on next open";
+    const next = autoState.last ? fmtDate(new Date(new Date(autoState.last).getTime() + PERIOD[mode]).toISOString()) : "on next open";
     return `${last} Next: ${next}.`;
   }
   // Tools worth re-checking: everything in your stacks first, then every tool that has a published figure. Capped per run.

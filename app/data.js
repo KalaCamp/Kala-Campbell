@@ -19,32 +19,32 @@ window.AI_MAP = {
   ],
 
 
-  // Published usage figures: tool id -> [figure, date published (DD/MM/YY), source URL].
+  // Published usage figures: tool id -> [figure, date published (MM/DD/YYYY), source URL].
   // Only figures a company or reputable outlet published are listed. Tools without one show "No public usage figure".
-  statsChecked: "14/12/26",
+  statsChecked: "12/14/2026",
   stats: {
-    "assistants:chatgpt": ["900M weekly active users", "27/02/26", "https://techcrunch.com/2026/02/27/chatgpt-reaches-900m-weekly-active-users"],
-    "assistants:gemini": ["950M monthly active users", "23/07/26", "https://www.techrepublic.com/article/news-google-gemini-950-million-monthly-users-alphabet-earnings/"],
-    "assistants:meta-ai": ["1B monthly active users", "29/05/25", "https://techcrunch.com/2025/05/29/meta-ai-now-has-1b-monthly-active-users/"],
-    "assistants:microsoft-copilot": ["150M monthly users across Microsoft's Copilots", "30/10/25", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
-    "assistants:perplexity": ["780M queries in May 2025", "05/06/25", "https://techcrunch.com/2025/06/05/perplexity-received-780-million-queries-last-month-ceo-says"],
-    "design:canva": ["265M+ monthly active users", "18/02/26", "https://techcrunch.com/2026/02/18/canva-gets-to-4b-in-revenue-as-llm-referral-traffic-rises/"],
-    "coding:github-copilot": ["26M users", "30/10/25", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
-    "coding:claude-code": ["$2.5B+ annualized revenue", "08/05/26", "https://venturebeat.com/technology/anthropic-says-it-hit-a-30-billion-revenue-run-rate-after-crazy-80x-growth"],
-    "coding:openai-codex": ["5M+ weekly active users", "02/06/26", "https://constellationr.com/insights/news/openai-touts-broadening-codex-usage-5-million-weekly-active-users"],
-    "builders:lovable": ["~$500M annualized revenue, 50M+ projects built", "09/06/26", "https://thenextweb.com/news/lovable-build-economy-500m-arr-vibe-coding"],
-    "models:anthropic-claude-api": ["$30B annualized revenue (all of Anthropic)", "08/05/26", "https://venturebeat.com/technology/anthropic-says-it-hit-a-30-billion-revenue-run-rate-after-crazy-80x-growth"],
-    "models:google-gemini-api": ["22B API tokens processed per minute", "23/07/26", "https://www.techrepublic.com/article/news-google-gemini-950-million-monthly-users-alphabet-earnings/"],
-    "databases:supabase": ["~10M developers", "22/08/26", "https://dealroom.co/news/146355-cash-doesn-t-equal-success-how-supabase-rode-three-waves-of-ai-to-10m-de"],
-    "auth:supabase-auth": ["~10M Supabase developers", "22/08/26", "https://dealroom.co/news/146355-cash-doesn-t-equal-success-how-supabase-rode-three-waves-of-ai-to-10m-de"],
-    "payments:stripe": ["$1.9T total payment volume in 2025", "24/02/26", "https://stripe.com/newsroom/news/stripe-2025-update"],
-    "voice:elevenlabs": ["$500M annual recurring revenue", "05/05/26", "https://techcrunch.com/2026/05/05/elevenlabs-lists-blackrock-jamie-foxx-and-eva-longoria-as-new-investors/"],
-    "design:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
-    "productivity:gamma": ["70M users", "10/11/25", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
-    "devops:github": ["180M+ developers", "30/10/25", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
-    "productivity:notion-ai": ["100M users", "03/09/24", "https://notion.com/blog/100-million-of-you"],
-    "legal:harvey": ["$190M annual recurring revenue", "08/01/26", "https://www.artificiallawyer.com/2026/01/08/harvey-hits-190m-arr-building-memory-personalisation/"],
-    "healthcare:abridge": ["In use at 300+ health systems", "18/08/26", "https://hlth.com/insights/news/abridge-expands-clinical-intelligence-ai-across-300-health-systems"]
+    "assistants:chatgpt": ["900M weekly active users", "02/27/2026", "https://techcrunch.com/2026/02/27/chatgpt-reaches-900m-weekly-active-users"],
+    "assistants:gemini": ["950M monthly active users", "07/23/2026", "https://www.techrepublic.com/article/news-google-gemini-950-million-monthly-users-alphabet-earnings/"],
+    "assistants:meta-ai": ["1B monthly active users", "05/29/2025", "https://techcrunch.com/2025/05/29/meta-ai-now-has-1b-monthly-active-users/"],
+    "assistants:microsoft-copilot": ["150M monthly users across Microsoft's Copilots", "10/30/2025", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
+    "assistants:perplexity": ["780M queries in May 2025", "06/05/2025", "https://techcrunch.com/2025/06/05/perplexity-received-780-million-queries-last-month-ceo-says"],
+    "design:canva": ["265M+ monthly active users", "02/18/2026", "https://techcrunch.com/2026/02/18/canva-gets-to-4b-in-revenue-as-llm-referral-traffic-rises/"],
+    "coding:github-copilot": ["26M users", "10/30/2025", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
+    "coding:claude-code": ["$2.5B+ annualized revenue", "05/08/2026", "https://venturebeat.com/technology/anthropic-says-it-hit-a-30-billion-revenue-run-rate-after-crazy-80x-growth"],
+    "coding:openai-codex": ["5M+ weekly active users", "06/02/2026", "https://constellationr.com/insights/news/openai-touts-broadening-codex-usage-5-million-weekly-active-users"],
+    "builders:lovable": ["~$500M annualized revenue, 50M+ projects built", "06/09/2026", "https://thenextweb.com/news/lovable-build-economy-500m-arr-vibe-coding"],
+    "models:anthropic-claude-api": ["$30B annualized revenue (all of Anthropic)", "05/08/2026", "https://venturebeat.com/technology/anthropic-says-it-hit-a-30-billion-revenue-run-rate-after-crazy-80x-growth"],
+    "models:google-gemini-api": ["22B API tokens processed per minute", "07/23/2026", "https://www.techrepublic.com/article/news-google-gemini-950-million-monthly-users-alphabet-earnings/"],
+    "databases:supabase": ["~10M developers", "08/22/2026", "https://dealroom.co/news/146355-cash-doesn-t-equal-success-how-supabase-rode-three-waves-of-ai-to-10m-de"],
+    "auth:supabase-auth": ["~10M Supabase developers", "08/22/2026", "https://dealroom.co/news/146355-cash-doesn-t-equal-success-how-supabase-rode-three-waves-of-ai-to-10m-de"],
+    "payments:stripe": ["$1.9T total payment volume in 2025", "02/24/2026", "https://stripe.com/newsroom/news/stripe-2025-update"],
+    "voice:elevenlabs": ["$500M annual recurring revenue", "05/05/2026", "https://techcrunch.com/2026/05/05/elevenlabs-lists-blackrock-jamie-foxx-and-eva-longoria-as-new-investors/"],
+    "design:gamma": ["70M users", "11/10/2025", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
+    "productivity:gamma": ["70M users", "11/10/2025", "https://gamma.app/insights/how-we-built-a-usd100m-business-differently"],
+    "devops:github": ["180M+ developers", "10/30/2025", "https://analyticsindiamag.com/ai-news-updates/microsofts-900-million-ai-users-push-revenue-to-77-7-billion/"],
+    "productivity:notion-ai": ["100M users", "09/03/2024", "https://notion.com/blog/100-million-of-you"],
+    "legal:harvey": ["$190M annual recurring revenue", "01/08/2026", "https://www.artificiallawyer.com/2026/01/08/harvey-hits-190m-arr-building-memory-personalisation/"],
+    "healthcare:abridge": ["In use at 300+ health systems", "08/18/2026", "https://hlth.com/insights/news/abridge-expands-clinical-intelligence-ai-across-300-health-systems"]
   },
 
   // essential: true marks categories most products need covered before a safe public launch.
