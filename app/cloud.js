@@ -9,7 +9,7 @@
     created_at: m.created, updated_at: m.updated, deleted_at: m.deleted ? m.updated : null });
   const fromRow = (r) => ({ id: r.id, name: r.name, tools: r.tools || [], isDefault: r.is_default, brief: r.brief || "", created: r.created_at,
     updated: r.updated_at, deleted: !!r.deleted_at });
-  const profFrom = (r) => r && ({ name: r.name, company: r.company, role: r.role, industry: r.industry, theme: r.theme, photo: r.photo || "", refresh: r.refresh || "manual", updated: r.updated_at });
+  const profFrom = (r) => r && ({ name: r.name, company: r.company, role: r.role, industry: r.industry, theme: r.theme, photo: r.photo || "", refresh: r.refresh || "manual", skills: r.skills || {}, updated: r.updated_at });
 
   function loadLib() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
@@ -60,7 +60,7 @@
     },
     async pushProfile(p) {
       must(await sb.from("profiles").upsert({ id: user.id, name: p.name, company: p.company, role: p.role, industry: p.industry,
-        theme: p.theme, photo: p.photo || null, refresh: p.refresh || "manual", updated_at: p.updated || new Date().toISOString() }));
+        theme: p.theme, photo: p.photo || null, refresh: p.refresh || "manual", skills: p.skills || {}, updated_at: p.updated || new Date().toISOString() }));
     },
     // The Claude stack advisor, run by the stack-advisor Edge Function (signed-in users only).
     async askAdvisor(messages) {

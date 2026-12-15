@@ -65,6 +65,8 @@ Creating a stack asks for a name and a required description of the app being bui
 
 **Automatic data refresh** (Profile settings): Manual refresh only, Daily, Weekly, Monthly, or When the catalog version changes. When due, the app re-checks the usage figures for tools in your stacks and every tool with a published figure (up to 10 per run, spaced out, skipping figures already checked that day) using Claude with web search. It runs on open and hourly while the app is open; where Claude web search isn't available, the ↻ buttons remain the way to check. Run `supabase/migrations/20261214020000_refresh_interval.sql` so the choice syncs.
 
+**My tools** (Dashboard tab): an A to Z list of every tool in your stacks (search to add any catalog tool), each rated Core skillset, Frequently or Occasionally, with a toolkit infographic on top. Ratings live in the profile; run `supabase/migrations/20261215000000_tool_skills.sql` so they sync.
+
 Profile photos are cropped to a 192px square JPEG in the browser and stored with the profile (and synced when signed in).
 
 `app/vendor/supabase.js` is the official supabase-js v2.120.0 browser build (MIT), loaded only when Supabase is configured.

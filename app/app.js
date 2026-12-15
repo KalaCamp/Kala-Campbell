@@ -331,7 +331,7 @@
   const nowISO = () => new Date().toISOString();
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
   const cleanTools = (list) => [...new Set((list || []).map((id) => MOVED[id] || id).filter((id) => toolById[id]))];
-  const BLANK_PROFILE = { refresh: "manual", photo: "", name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
+  const BLANK_PROFILE = { skills: {}, refresh: "manual", photo: "", name: "", email: "", company: "", role: "", industry: "", theme: "system", updated: null, dirty: false };
 
   let profile = { ...BLANK_PROFILE, ...load(PROFILE_STORE, {}) };
   let maps = [], activeId = null, dirty = new Set();
@@ -555,9 +555,11 @@
     view = "dash:" + dashTab;
     const hello = profile.name.trim() ? `Hi, ${esc(profile.name.trim().split(/\s+/)[0])}` : "Dashboard";
     const T = (id, label) => `<button role="tab" class="tab ${dashTab === id ? "on" : ""}" aria-selected="${dashTab === id}" data-act="dash-tab" data-id="${id}">${label}</button>`;
-    const tabs = `<div class="tabs" role="tablist">${T("maps", `Stack Map archive <span class="pill">${live().length}</span>`)}${T("profile", "Profile settings")}${T("account", cloud.user ? "Account" : "Sign in")}</div>`;
+    const tabs = `<div class="tabs" role="tablist">${T("maps", `Stack Map archive <span class="pill">${live().length}</span>`)}${T("skills", `My tools <span class="pill">${Object.keys(profile.skills || {}).length}</span>`)}${T("profile", "Profile settings")}${T("account", cloud.user ? "Account" : "Sign in")}</div>`;
     let body;
-    if (dashTab === "profile") {
+    if (dashTab === "skills") {
+      body = skillsPanel();
+    } else if (dashTab === "profile") {
       const inds = D.categories.filter((c) => c.group === "industry");
       const signedIn = !!cloud.user;
       body = `<form class="profile" data-form="profile">
@@ -596,6 +598,65 @@
     open(`<h2>${hello}</h2>${tabs}${body}`);
     if (keepScroll) dlg.scrollTop = st;
     const f = $("#dlgBody .rename input"); if (f) { f.focus(); f.select(); }
+    const sq = $("#skillSearch");
+    if (sq) sq.addEventListener("input", () => { skillQuery = sq.value; $("#skillList").innerHTML = skillRows(); });
+  }
+
+  // ---- My tools: alphabetical list + how often each tool is used ----
+  const LEVELS = [
+    { id: "core", label: "Core skillset", short: "Core", hint: "Tools you rely on every day and know deeply" },
+    { id: "frequent", label: "Frequently", short: "Frequently", hint: "Tools you reach for most weeks" },
+    { id: "occasional", label: "Occasionally", short: "Occasionally", hint: "Tools you use now and then" },
+  ];
+  let skillQuery = "", skillFilter = "all";
+  const skillsOf = () => (profile.skills && typeof profile.skills === "object" ? profile.skills : {});
+  function setSkill(id, level) {
+    if (!toolById[id]) return;
+    const sk = { ...skillsOf() };
+    if (!level || sk[id] === level) delete sk[id]; else sk[id] = level;
+    profile = { ...profile, skills: sk, updated: nowISO(), dirty: true };
+    keep(PROFILE_STORE, profile); scheduleSync();
+  }
+  function skillTools() {
+    const sk = skillsOf(), q = skillQuery.trim().toLowerCase();
+    let ids;
+    if (q) ids = tools.filter((t) => (t.name + " " + (catById[t.cat] || {}).name).toLowerCase().includes(q)).map((t) => t.id);
+    else ids = [...new Set([...live().flatMap((m) => m.tools), ...Object.keys(sk)])].filter((id) => toolById[id]);
+    let list = ids.map((id) => toolById[id]);
+    if (skillFilter === "none") list = list.filter((t) => !sk[t.id]);
+    else if (skillFilter !== "all") list = list.filter((t) => sk[t.id] === skillFilter);
+    return list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  }
+  function skillRows() {
+    const sk = skillsOf(), list = skillTools();
+    if (!list.length) return `<p class="muted skill-empty">${skillQuery.trim() ? "No tools match that search." : skillFilter !== "all" ? "No tools at this level yet." : "Mark tools in a stack, or search above to add any tool from the catalog."}</p>`;
+    let letter = "";
+    return list.map((t) => {
+      const L = t.name[0].toUpperCase(), head = L !== letter ? `<li class="skill-letter">${/[A-Z]/.test(L) ? L : "#"}</li>` : "";
+      letter = L;
+      return `${head}<li class="skill-row">${logo(t)}<span class="skill-name"><strong>${esc(t.name)}</strong><span>${esc((catById[t.cat] || {}).name || "")}</span></span>
+        <span class="seg" role="group" aria-label="How often you use ${esc(t.name)}">${LEVELS.map((l) => `<button class="seg-btn lv-${l.id} ${sk[t.id] === l.id ? "on" : ""}" data-act="skill-set" data-id="${esc(t.id)}" data-level="${l.id}" aria-pressed="${sk[t.id] === l.id}" title="${esc(l.hint)}">${l.short}</button>`).join("")}</span></li>`;
+    }).join("");
+  }
+  function skillsPanel() {
+    const sk = skillsOf(), rated = Object.keys(sk).filter((id) => toolById[id]);
+    const by = Object.fromEntries(LEVELS.map((l) => [l.id, rated.filter((id) => sk[id] === l.id).map((id) => toolById[id]).sort((a, b) => a.name.localeCompare(b.name))]));
+    const total = rated.length;
+    const bar = total ? LEVELS.filter((l) => by[l.id].length).map((l) => `<span class="sk-seg lv-${l.id}" style="flex:${by[l.id].length}" title="${l.label}: ${by[l.id].length}">${Math.round(by[l.id].length / total * 100)}%</span>`).join("") : `<span class="sk-seg empty">Rate your tools below to build your toolkit</span>`;
+    const tiers = LEVELS.map((l) => `<div class="sk-tier lv-${l.id}"><div class="sk-tier-head"><span class="sk-dot"></span><strong>${l.label}</strong><span class="sk-count">${by[l.id].length}</span></div>
+      <p>${l.hint}</p><div class="sk-logos">${by[l.id].map((t) => `<span class="sk-chip" title="${esc(t.name)}">${logo(t)}<span>${esc(t.name)}</span></span>`).join("") || `<span class="muted small">None yet</span>`}</div></div>`).join("");
+    const F = (id, label) => `<button class="chip-btn ${skillFilter === id ? "on" : ""}" data-act="skill-filter" data-id="${id}">${label}</button>`;
+    return `<section class="sk-info" aria-label="My AI toolkit infographic">
+        <div class="sk-info-head"><div><h3>My AI toolkit</h3><p class="muted small">${total} tool${total === 1 ? "" : "s"} rated${profile.name.trim() ? ` · ${esc(profile.name.trim())}` : ""}</p></div></div>
+        <div class="sk-bar">${bar}</div>
+        <div class="sk-tiers">${tiers}</div>
+      </section>
+      <div class="skill-tools">
+        <input id="skillSearch" type="search" placeholder="Search all ${tools.length} tools to add one" value="${esc(skillQuery)}" aria-label="Search tools">
+        <div class="chip-row">${F("all", "All")}${LEVELS.map((l) => F(l.id, l.short)).join("")}${F("none", "Not rated")}</div>
+      </div>
+      <p class="muted small">Your tools from every stack, A to Z. Choose how often you use each one; choose it again to clear it.</p>
+      <ul class="skill-list" id="skillList">${skillRows()}</ul>`;
   }
 
   function showNewStack() {
@@ -1017,6 +1078,8 @@ ${FORMAT}`;
       case "map-view": showMap(id); return true;
       case "map-open": openMap(id); showStack(); return true;
       case "map-default": setDefault(id); return true;
+      case "skill-set": setSkill(id, el.dataset.level); showDashboard("skills", true); return true;
+      case "skill-filter": skillFilter = id; showDashboard("skills", true); return true;
       case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
       case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
       case "map-dup": {

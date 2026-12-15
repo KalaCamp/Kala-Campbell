@@ -412,3 +412,46 @@ h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 /* What I'm using: fixed 120px in every category; logos wrap, and scroll inside the box if they ever overflow */
 .using-box { height: 120px; min-height: 120px; justify-content: flex-start; }
 .using-box .mine-list { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; align-content: flex-start; }
+
+/* ---- My tools tab ---- */
+.lv-core { --lv: #6d28d9; --lv-bg: #efe9ff; --lv-line: #c4b5fd; }
+.lv-frequent { --lv: #0e7490; --lv-bg: #e0f7fb; --lv-line: #8fdcea; }
+.lv-occasional { --lv: #c2410c; --lv-bg: #fff1e8; --lv-line: #fdc29c; }
+.sk-info { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; background: linear-gradient(180deg, #f7f5ff, var(--card) 70%); }
+.sk-info h3 { margin: 0; font-size: 17px; }
+.sk-info-head p { margin: 2px 0 10px; }
+.sk-bar { display: flex; height: 30px; border-radius: 999px; overflow: hidden; background: var(--line); margin-bottom: 14px; }
+.sk-seg { display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; background: var(--lv); min-width: 38px; }
+.sk-seg.empty { flex: 1; background: none; color: var(--muted); font-weight: 500; }
+.sk-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.sk-tier { border: 1px solid var(--lv-line); background: var(--lv-bg); border-radius: 12px; padding: 12px; color: #1f2430; }
+.sk-tier-head { display: flex; align-items: center; gap: 8px; color: var(--lv); }
+.sk-tier-head strong { flex: 1; font-size: 14.5px; }
+.sk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lv); }
+.sk-count { font-size: 22px; font-weight: 800; line-height: 1; }
+.sk-tier > p { margin: 4px 0 10px; font-size: 12px; color: #5b6170; }
+.sk-logos { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--lv-line); border-radius: 8px; padding: 3px 8px 3px 4px; font-size: 12.5px; font-weight: 600; color: #1f2430; }
+.sk-chip .logo { width: 20px; height: 20px; border-radius: 5px; }
+.sk-chip .logo img { width: 15px; height: 15px; }
+.skill-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
+#skillSearch { flex: 1 1 240px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip-btn:hover { background: #efe9ff; }
+.chip-btn.on { background: var(--heading); color: #fff; border-color: var(--heading); }
+.skill-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.skill-letter { font-size: 12px; font-weight: 800; color: var(--muted); padding: 10px 4px 4px; border-bottom: 1px solid var(--line); letter-spacing: .06em; }
+.skill-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.skill-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skill-name strong { font-size: 14px; color: var(--heading); }
+.skill-name span { font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; }
+.seg-btn { border: 0; border-left: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 10px; cursor: pointer; }
+.seg-btn:first-child { border-left: 0; }
+.seg-btn:hover { background: var(--lv-bg); color: var(--lv); }
+.seg-btn.on { background: var(--lv); color: #fff; }
+.skill-empty { padding: 14px 4px; }
+@media (max-width: 560px) { .skill-row { flex-wrap: wrap; } .seg { width: 100%; } .seg-btn { flex: 1; padding: 7px 4px; } }
+:root[data-theme=dark] .sk-info { background: var(--card); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .sk-info { background: var(--card); } }
