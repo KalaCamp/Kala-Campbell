@@ -323,7 +323,7 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .profile .hint { font-weight: 400; font-size: 12.5px; color: var(--muted); }
 
 /* StackHaven brand bar */
-.brandbar { background: #8656f2; padding: 10px 24px; position: relative; z-index: 11; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.brandbar { background: #0f1c35; padding: 10px 24px; position: relative; z-index: 11; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .brandname { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 21px; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 1px 1px rgba(46, 16, 101, .35); }
 .brandname .mark { flex: none; filter: drop-shadow(0 1px 1px rgba(46, 16, 101, .3)); }
 .brandname:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
