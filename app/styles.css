@@ -402,3 +402,6 @@ h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 .list .row { min-height: 135px; box-sizing: border-box; align-content: center; }
 @media (max-width: 480px) { .list .row { min-height: 166px; } }
 .cat-head h3 .tag { flex: none; margin: 1px 0 0 4px; }
+/* What I'm using: label on top, logos always below it */
+.using-box { flex-direction: column; align-items: flex-start; gap: 6px; box-sizing: border-box; min-height: 67px; }
+.using-box .none { min-height: 30px; display: inline-flex; align-items: center; }
