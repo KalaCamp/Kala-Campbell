@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tool Map</title>
+  <meta name="claude:search" content="A clickable visual map of about 460 AI tool logos, grouped by launch stage and industry. Click a logo for details and alternatives, compare tools side by side, and build a saved stack with a launch-readiness meter. Like a market landscape or vendor map for the AI tool ecosystem." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="brandbar">
+    <button id="brandBtn" class="brandname" aria-label="StackHaven: overview of all categories" title="Overview of all categories"><img class="brand-logo" src="logo.png" alt="StackHaven" width="225" height="40"></button>
+    <p class="brand-desc">A comprehensive overview of AI tools available to build, launch and run a product. Organized by category and industry, and ranked by latest tally of usage stats.</p>
+  </div>
+  <header class="top">
+    <div class="brand">
+      <div class="title-row"><h1><button id="stackTitle" class="stack-title" title="Open this stack"><span id="stackName">My Stack</span></button></h1><span id="stackCount" class="count-pill" title="Tools in this stack">0 tools</span><button id="readyScore" class="score" aria-label="AI launch readiness. Open my stack"></button></div>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search tools, e.g. note taker, HIPAA, Claude" aria-label="Search tools" />
+      <button id="newStackBtn" class="btn">+ New stack</button>
+      <button id="dashBtn" class="btn dash-btn" aria-label="Open dashboard"><span id="avatar" class="avatar">?</span> Dashboard</button>
+    </div>
+    <div class="controls second">
+      <label class="select-wrap"><span class="sr">Show stage</span>
+        <select id="groupSelect" aria-label="Show stage"></select>
+      </label>
+      <label class="toggle"><input id="essentials" type="checkbox" /> Display launch essentials only</label>
+    </div>
+  </header>
+
+  <main id="map" class="map"></main>
+  <p id="empty" class="empty" hidden>No tools match that search.</p>
+
+  <footer class="foot">
+    <span id="stats"></span>
+    <span>Logos are each company's own favicon, shown for identification only. Catalog last reviewed <span id="reviewed"></span>; verify pricing, terms and compliance claims with each vendor.</span>
+  </footer>
+
+  <!-- Compare tray -->
+  <div id="tray" class="tray" hidden>
+    <div id="trayItems" class="tray-items"></div>
+    <button id="compareBtn" class="btn primary">Compare</button>
+    <button id="clearCompare" class="btn ghost">Clear</button>
+  </div>
+
+  <!-- Detail / compare / stack dialog -->
+  <dialog id="dlg">
+    <button class="close" id="dlgClose" aria-label="Close">×</button>
+    <div id="dlgBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="confirmDlg" class="confirm-dlg" aria-labelledby="confirmTitle"></dialog>
+
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
+  <script src="data.js"></script>
+  <script src="logos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
