@@ -361,7 +361,8 @@
   function ensureDefault() {
     const defs = live().filter((m) => m.isDefault);
     if (!defs.length) { const d = freshDefault(); maps.unshift(d); dirty.add(d.id); }
-    defs.slice(1).forEach((m) => { m.isDefault = false; if (m.name === "My Stack") m.name = "My Stack (copy)"; touch(m, true); });
+    // Only one default: keep the one chosen most recently.
+    defs.sort((a, b) => (b.updated > a.updated ? 1 : -1)).slice(1).forEach((m) => { m.isDefault = false; touch(m, true); });
     if (!mapById(activeId)) activeId = defaultMap().id;
   }
   function persist() { keep(MAPS_STORE, maps); keep(ACTIVE_STORE, activeId); keep(DIRTY_STORE, [...dirty]); }
@@ -503,14 +504,15 @@
     const title = renamingId === m.id
       ? `<form class="rename" data-form="rename" data-id="${esc(m.id)}"><input name="name" value="${esc(m.name)}" maxlength="80" aria-label="Stack map name" required><button class="btn primary sm">Save</button><button type="button" class="btn ghost sm" data-act="map-rename-cancel">Cancel</button></form>`
       : `<h3><button class="linkish" data-act="map-open" data-id="${esc(m.id)}" title="Open ${esc(m.name)}">${esc(m.name)}</button>${m.isDefault ? `<span class="tag ok">Default</span>` : ""}${isOpen ? `<span class="tag open">Open</span>` : ""}</h3>`;
-    const trash = `<button class="icon-btn trash" data-act="map-delete" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="My Stack is your default stack and can't be deleted"` : `title="Delete ${esc(m.name)}"`} aria-label="Delete ${esc(m.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    const pencil = renamingId === m.id ? "" : `<button class="icon-btn edit" data-act="map-rename" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="My Stack is your default stack and keeps its name"` : `title="Rename ${esc(m.name)}"`} aria-label="Rename ${esc(m.name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
+    const trash = `<button class="icon-btn trash" data-act="map-delete" data-id="${esc(m.id)}" ${m.isDefault ? `disabled title="This is your default stack, so it can't be deleted. Make another stack the default first."` : `title="Delete ${esc(m.name)}"`} aria-label="Delete ${esc(m.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const pencil = renamingId === m.id ? "" : `<button class="icon-btn edit" data-act="map-rename" data-id="${esc(m.id)}" title="Rename ${esc(m.name)}" aria-label="Rename ${esc(m.name)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
     return `<article class="map-card ${isOpen ? "editing" : ""}">
       <div class="card-top">${title}<div class="card-icons">${pencil}${trash}</div></div>
       <p class="map-meta">Saved ${ddmmyy(m.updated)} · ${m.tools.length} tool${m.tools.length === 1 ? "" : "s"} · ${r.pct}% AI launch ready</p>
       <div class="meter sm"><div style="width:${r.pct}%"></div></div>
       <div class="map-logos">${logos || `<span class="muted">No tools marked yet</span>`}</div>
       ${`<div class="map-actions">
+        ${m.isDefault ? "" : `<button class="btn soft sm" data-act="map-default" data-id="${esc(m.id)}" title="Show this stack when StackHaven opens">Make default</button>`}
         <button class="btn soft sm" data-act="map-dup" data-id="${esc(m.id)}">Duplicate</button>
         <button class="btn soft sm" data-act="map-download" data-id="${esc(m.id)}" ${m.tools.length ? "" : "disabled"}>Download</button>
       </div>`}
@@ -588,7 +590,7 @@
       const list = live().sort((a, b) => (b.isDefault - a.isDefault) || (b.updated > a.updated ? 1 : -1));
       body = `<div class="map-grid">${list.map(mapCard).join("")}</div>
         <div class="actions"><button class="btn primary sm" data-act="new-stack">+ New stack</button></div>
-        <p class="muted small">Every stack saves itself as you mark tools${cloud.user ? " and syncs to your other devices" : ""}. Click a stack's name to open it.</p>`;
+        <p class="muted small">Every stack saves itself as you mark tools${cloud.user ? " and syncs to your other devices" : ""}. Click a stack's name to open it. Your default stack opens when you launch StackHaven.</p>`;
     }
     const st = dlg.scrollTop;
     open(`<h2>${hello}</h2>${tabs}${body}`);
@@ -947,6 +949,13 @@ ${FORMAT}`;
     saveStack(); render(); showAdvisor(m.id);
   }
 
+  function setDefault(id) {
+    const m = mapById(id), old = defaultMap(); if (!m || m === old) return;
+    if (old) { old.isDefault = false; touch(old); }
+    m.isDefault = true; touch(m); persist();
+    toast(`“${m.name}” will now open when you launch StackHaven.`);
+    if (dlg.open && view && view.startsWith("dash:")) showDashboard("maps", true);
+  }
   function deleteMap(id) {
     const m = mapById(id); if (!m || m.isDefault) return;
     m.deleted = true; m.tools = []; m.chat = []; m.brief = ""; touch(m);
@@ -1007,6 +1016,7 @@ ${FORMAT}`;
       case "photo-remove": profile = { ...profile, photo: "", updated: nowISO(), dirty: true }; keep(PROFILE_STORE, profile); renderHeader(); scheduleSync(); showDashboard("profile", true); return true;
       case "map-view": showMap(id); return true;
       case "map-open": openMap(id); showStack(); return true;
+      case "map-default": setDefault(id); return true;
       case "map-rename": renamingId = id; confirmDelete = null; showDashboard("maps"); return true;
       case "map-rename-cancel": renamingId = null; showDashboard("maps"); return true;
       case "map-dup": {
@@ -1236,10 +1246,10 @@ ${FORMAT}`;
   }
 
   $("#reviewed").textContent = D.reviewed;
-  loadMaps(); persist(); useActive(); applyTheme();
+  loadMaps(); activeId = defaultMap().id; persist(); useActive(); applyTheme();
   renderNav();
   render();
-  showStack(); // open on My Stack
+  showStack(); // always open on the default stack
   setTimeout(() => autoRefresh(false), 3000); setInterval(() => autoRefresh(false), 60 * 60 * 1000);
   if (cloud.configured) cloud.init(onAuth).catch((e) => { syncErr = e.message; setSync("error", e.message); });
 })();
