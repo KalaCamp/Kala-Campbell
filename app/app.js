@@ -160,7 +160,7 @@
     </li>`;
   }
 
-  const LIMIT = 5;
+  const LIMIT = 3;
 
   // Turn a usage figure into something sortable: its first number (K/M/B/T) and what it counts.
   // Lists are prioritized by total users: people (users, developers, customers) rank above revenue, and revenue above other counts
