@@ -409,3 +409,6 @@ h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 .using-box { height: 67px; min-height: 67px; overflow: hidden; flex-wrap: nowrap; }
 .using-box .mine-list { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
 .using-box .mine { flex: none; }
+/* What I'm using: fixed 120px in every category; logos wrap, and scroll inside the box if they ever overflow */
+.using-box { height: 120px; min-height: 120px; justify-content: flex-start; }
+.using-box .mine-list { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; align-content: flex-start; }
