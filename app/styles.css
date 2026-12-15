@@ -398,3 +398,6 @@ h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 :root[data-theme=dark] .using-box { background: #1f232e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .using-box { background: #1f232e; } }
 .cat-head { min-height: 115px; box-sizing: border-box; }
+/* Uniform tool row height, sized to the tallest measured row (135px desktop/tablet, 166px phone) */
+.list .row { min-height: 135px; box-sizing: border-box; align-content: center; }
+@media (max-width: 480px) { .list .row { min-height: 166px; } }
