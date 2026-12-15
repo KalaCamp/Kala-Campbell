@@ -12,9 +12,9 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) { --heading: var(--ink); --cat-head: #1f232e; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
+  :root:not([data-theme=light]) { --heading: var(--ink); --cat-head: #23243a; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
 }
-:root[data-theme=dark] { --heading: var(--ink); --cat-head: #1f232e; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
+:root[data-theme=dark] { --heading: var(--ink); --cat-head: #23243a; --bg: #0f1117; --card: #181b24; --ink: #eef0f6; --muted: #9aa2b5; --line: #2a2f3c; --accent: #8b85ff; --accent-soft: #23243a; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 
@@ -348,8 +348,8 @@ dialog.confirm-dlg { width: min(420px, calc(100% - 32px)); padding: 22px; }
 .dash-btn[data-sync=synced]::after, .dash-btn[data-sync=idle]::after, .dash-btn[data-sync=syncing]::after,
 .dash-btn[data-sync=offline]::after, .dash-btn[data-sync=error]::after { display: block; }
 /* "What I'm using" box: same light purple as the Use button hover (light theme; dark theme keeps its dark tint) */
-:root[data-theme=light] .using-box { background: #efe9ff; }
-@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .using-box { background: #efe9ff; } }
+:root[data-theme=light] .using-box { background: #f1f2f5; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .using-box { background: #f1f2f5; } }
 /* Tool rows: soft yellow on hover */
 .row-main:hover, .row-main:focus-visible, .tile:hover, .tile:focus-visible { background: #fefac9; }
 :root[data-theme=dark] .row-main:hover, :root[data-theme=dark] .row-main:focus-visible, :root[data-theme=dark] .tile:hover { background: #3a3518; }
@@ -391,7 +391,9 @@ button.brandname:hover .brand-logo { transform: scale(1.03); }
 .icon-btn.edit:hover { color: #6d28d9; background: #efe9ff; border-color: #ddd6fe; }
 
 /* Category header band + heading color */
-:root { --heading: #0f1c35; --cat-head: #f1f2f5; }
+:root { --heading: #0f1c35; --cat-head: #efe9ff; }
 h1, h2, h3, h4, .stack-title, .cat-title { color: var(--heading); }
 .stack-title:hover { color: var(--accent); }
 .cat-head { margin: -14px -14px 12px; padding: 14px 14px 2px; background: var(--cat-head); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+:root[data-theme=dark] .using-box { background: #1f232e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .using-box { background: #1f232e; } }
