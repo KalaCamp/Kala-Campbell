@@ -1,1 +1,1 @@
-# Kala-Campbell
+# Kala Campbell
