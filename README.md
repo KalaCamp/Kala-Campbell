@@ -1,5 +1,3 @@
-# Kala Campbell
-
 # Hello GitHub! 👋
 
 I'm Kala Campbell, an AI Experiences PM
