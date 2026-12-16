@@ -16,5 +16,8 @@ As a Designer, I want to use GitHub to keep my skills fresh and be able to commu
 ## Connect with me on LinkedIn
 [My LinkedIn] Https://www.linkedin.com/in/kalacampbell
 
-Inspired by AI Product Academy (Highly recommend): Find the amazing toolkit here! 
+## Goodies:
+Inspired by AI Product Academy (Highly recommend): 
+Find the amazing toolkit here! 
+
 Https://github.com/marilynika/ai-product-academy-toolkit
