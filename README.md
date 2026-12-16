@@ -3,15 +3,19 @@
 I'm Kala Campbell, an AI Experiences PM
 
 ## About Me
-- 🌎 I am based in Boston, MA
+🌎
+- I am based in Boston, MA
   
-- 👩‍🚀 I am currently working on a few start-up projects.
+👩‍🚀
+- I am currently working on a few start-up projects.
 - One in Children's Publishing and one in the Healthcare space.
   
-- 🤖 I'm interested in learning more about mitigating drift when generating consecutive images.
+🤖
+- I'm interested in learning more about mitigating drift when generating consecutive images.
 - Reading a lot about Diffusion models, LoRA, etc at present.
   
-- 🚀 My favorite product is Sportify, I cannot live without it.
+🚀
+- My favorite product is Sportify, I cannot live without it.
 
 ## My Goal
 As a Designer, I want to use GitHub to keep my skills fresh and be able to communicate with my Engineering team effectively.
